@@ -587,7 +587,7 @@
     $('gift').hidden = !p.gift_note && !p.charity_url;
     if (p.gallery && p.gallery.length) wall(p.gallery);
     // at capacity (attending guests + their +1s): the yes becomes a waitlist request; the numbers are never shown
-    if (p.full){
+    if (p.full || new URLSearchParams(location.search).get('preview') === 'full'){
       FULL = true;
       $('rsvpTitle').textContent = 'Oh no! We\u2019re at capacity';
       $('rsvpSub').textContent = 'Add yourself to the waitlist and Jennifer will let you know if a spot opens up.';
