@@ -214,6 +214,12 @@
           <div><button class="ghost" type="button" id="addHotel">+ Add a hotel</button></div>
         </fieldset>
         <fieldset>
+          <legend>Recommended drivers</legend>
+          <p class="help" style="margin:0">Shown on the RSVP confirmation, the confirmation email and the party app, each with a "Save contact" button.</p>
+          <div id="drivers" style="display:grid;gap:10px"></div>
+          <div><button class="ghost" type="button" id="addDriver">+ Add a driver</button></div>
+        </fieldset>
+        <fieldset>
           <legend>Invite page photo wall</legend>
           <p class="help" style="margin:0">Six spots on the invite page. Empty spots show designed party art until you add a photo. Photos save when you press Save party details.</p>
           <div class="gal" id="gal"></div>
@@ -497,6 +503,7 @@
     $('sCloses').value = new Date(p.app_closes_at).toLocaleDateString('en-CA', { timeZone:'America/Phoenix' });
     $('sDress').value = p.dress_code || '';
     hotels = (p.hotels || []).map(function(h){ return Object.assign({}, h); }); drawHotels();
+    drivers = (p.drivers || []).map(function(d){ return Object.assign({}, d); }); drawDrivers();
     gallery = (p.gallery || []).slice(0, 6); while (gallery.length < 6) gallery.push(null); drawGallery();
   }
 
@@ -509,7 +516,8 @@
         '<button class="danger" type="button" data-h="rm" style="padding:5px 10px">Remove</button></span></div>' +
         '<label class="f">Hotel name<input data-k="name" value="' + esc(h.name || '') + '"></label>' +
         '<label class="f">Why she loves it (optional)<textarea data-k="note" style="min-height:60px">' + esc(h.note || '') + '</textarea></label>' +
-        '<div class="two"><label class="f">Booking link<input data-k="url" value="' + esc(h.url || '') + '" placeholder="https://"></label>' +
+        '<label class="f">Address (guests tap it for directions)<input data-k="address" value="' + esc(h.address || '') + '"></label>' +
+        '<div class="two"><label class="f">Booking link (optional)<input data-k="url" value="' + esc(h.url || '') + '" placeholder="https://"></label>' +
         '<label class="f">Phone (optional)<input data-k="phone" value="' + esc(h.phone || '') + '"></label></div>' +
         '<label class="f">Discount or group code (optional)<input data-k="code" value="' + esc(h.code || '') + '" placeholder="e.g. Mention Jen\u2019s 50th for 15% off"></label></div>';
     }).join('');
@@ -521,7 +529,21 @@
     if (b.dataset.h === 'rm') hotels.splice(i, 1); else { var t = hotels[i]; hotels[i] = hotels[i - 1]; hotels[i - 1] = t; }
     drawHotels();
   });
-  $('addHotel').addEventListener('click', function(){ hotels.push({ name:'', note:'', url:'', phone:'', code:'' }); drawHotels(); $('hotels').lastChild.querySelector('input').focus(); });
+  $('addHotel').addEventListener('click', function(){ hotels.push({ name:'', note:'', address:'', url:'', phone:'', code:'' }); drawHotels(); $('hotels').lastChild.querySelector('input').focus(); });
+
+  // drivers editor
+  var drivers = [];
+  function drawDrivers(){
+    $('drivers').innerHTML = drivers.map(function(d, i){
+      return '<div class="hotel-row" data-i="' + i + '"><div class="top"><b>Driver ' + (i + 1) + '</b><button class="danger" type="button" data-d="rm" style="padding:5px 10px">Remove</button></div>' +
+        '<div class="two"><label class="f">Name<input data-k="name" value="' + esc(d.name || '') + '"></label>' +
+        '<label class="f">Cell phone<input data-k="phone" value="' + esc(d.phone || '') + '"></label></div>' +
+        '<label class="f">Label (shows on the saved contact)<input data-k="label" value="' + esc(d.label || '') + '" placeholder="Phoenix Driver"></label></div>';
+    }).join('');
+  }
+  $('drivers').addEventListener('input', function(e){ var k = e.target.dataset.k; if (!k) return; drivers[+e.target.closest('.hotel-row').dataset.i][k] = e.target.value; });
+  $('drivers').addEventListener('click', function(e){ var b = e.target.closest('[data-d]'); if (!b) return; drivers.splice(+b.closest('.hotel-row').dataset.i, 1); drawDrivers(); });
+  $('addDriver').addEventListener('click', function(){ drivers.push({ name:'', phone:'', label:'Phoenix Driver' }); drawDrivers(); $('drivers').lastChild.querySelector('input').focus(); });
 
   // photo wall editor
   var gallery = [], galSlot = 0;
@@ -556,7 +578,7 @@
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
       charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, rsvp_closed:$('sClosed').checked, app_closes_at:closes,
-      dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), gallery: gallery.filter(Boolean) })
+      dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }), gallery: gallery.filter(Boolean) })
     .then(function(d){
       btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = 'That didn’t save. Try again.'; return; }
       D = d; fillDetails.done = false; render(); $('savedMsg').textContent = 'Saved. Guests see the update now.';

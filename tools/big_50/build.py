@@ -23,7 +23,7 @@ def main():
         path = os.path.join(OUT, dst)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         shutil.copyfile(os.path.join(HERE, src), path)
-    for img in ("og.jpg", "hero.jpg"):
+    for img in ("og.jpg", "hero.jpg", "venue.jpg"):
         shutil.copyfile(os.path.join(HERE, img), os.path.join(OUT, img))
     print("built big-50/ (invite, party, team)")
 

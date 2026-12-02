@@ -58,7 +58,32 @@ function whereLine(p: Party) {
   return [p.location_name, p.location_address].filter(Boolean).join(", ");
 }
 
-function render(p: Party, g: Target, o: { heading: string; body: string; subject: string; button?: string; details?: boolean }) {
+const FN = Deno.env.get("SUPABASE_URL") + "/functions/v1/big-50";
+const maps = (q: string) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+function stayBlock(p: Party, sans: string, serif: string) {
+  const hs = (p.hotels || []) as any[], ds = (p.drivers || []) as any[];
+  if (!hs.length && !ds.length) return { html: "", text: "" };
+  const head = (t: string) => `<div style="font:12px ${sans};letter-spacing:.24em;text-transform:uppercase;color:#e8007d;margin:28px 0 10px">${t}</div>`;
+  let html = "", text = "";
+  if (hs.length) {
+    html += head("Jennifer's hotel picks") + hs.map((h) => `<div style="padding:12px 0;border-bottom:1px solid #eeeeee">
+      <a href="${esc(h.url || maps(h.name + " " + (h.address || "")))}" style="font:500 20px ${serif};color:#111111;text-decoration:none">${esc(h.name)}</a>
+      ${h.note ? `<div style="font:13px ${sans};color:#8a8a8a">${esc(h.note)}</div>` : ""}
+      ${h.address ? `<a href="${esc(maps(h.name + " " + h.address))}" style="font:14px ${sans};color:#e8007d">${esc(h.address)}</a>` : ""}
+      ${h.code ? `<div style="font:13px ${sans};color:#111;margin-top:4px">${esc(h.code)}</div>` : ""}</div>`).join("");
+    text += "\n\nJennifer's hotel picks:\n" + hs.map((h) => `- ${h.name}${h.note ? " (" + h.note + ")" : ""}${h.address ? ", " + h.address : ""}`).join("\n");
+  }
+  if (ds.length) {
+    html += head("Need a driver?") + ds.map((d, i) => `<div style="padding:12px 0;border-bottom:1px solid #eeeeee">
+      <span style="font:500 20px ${serif};color:#111111">${esc(d.name)}</span> <span style="font:13px ${sans};color:#8a8a8a">${esc(d.label || "")} · Jennifer's recommendation</span><br>
+      <a href="tel:${esc(String(d.phone).replace(/[^\d+]/g, ""))}" style="font:15px ${sans};color:#111111">${esc(d.phone)}</a>
+      &nbsp;·&nbsp; <a href="${FN}?action=vcard&d=${i}" style="font:14px ${sans};color:#e8007d">Save contact</a></div>`).join("");
+    text += "\n\nNeed a driver?\n" + ds.map((d) => `- ${d.name} (${d.label || "driver"}): ${d.phone}`).join("\n");
+  }
+  return { html, text };
+}
+
+function render(p: Party, g: Target, o: { heading: string; body: string; subject: string; button?: string; details?: boolean; stay?: boolean }) {
   const link = `${SITE}/big-50/party?r=${g.id}`; // same token as their invite link /big-50?i=
   const v: Record<string, string> = { first_name: g.first_name, last_name: g.last_name, party_link: link };
   const fill = (s: string) => String(s || "").replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
@@ -89,14 +114,14 @@ function render(p: Party, g: Target, o: { heading: string; body: string; subject
       </td></tr>
       <tr><td style="padding:36px 36px 16px">
         ${heading ? `<h1 style="margin:0 0 20px;font:400 32px/1.15 ${serif};color:#14181d">${esc(heading)}</h1>` : ""}
-        ${paras}${details}${button}
+        ${paras}${details}${button}${o.stay ? stayBlock(p, sans, serif).html : ""}
       </td></tr>
     </table>
     <div style="font:11px/1.6 ${sans};color:#9a968d;max-width:600px;margin-top:16px">Questions? Just reply to this email.</div>
   </td></tr></table></body></html>`;
   const text = [heading, body.replace(LINK, "$1 ($2)"),
     o.details === false ? "" : `When: ${p.date_label}, ${p.time_label}\nWhere: ${whereLine(p)}` + (g.attending && g.plus_one ? `\nYour +1: ${g.plus_one_name || "Yes"}` : ""),
-    o.button ? `${o.button}: ${link}` : ""].filter(Boolean).join("\n\n");
+    o.button ? `${o.button}: ${link}` : ""].filter(Boolean).join("\n\n") + (o.stay ? stayBlock(p, sans, serif).text : "");
   return { subject, html, text };
 }
 
@@ -105,7 +130,7 @@ function confirmEmail(p: Party, g: Target) {
     subject: "You're on the list for " + p.title + " 🥂",
     heading: "You're on the list, {first_name}!",
     body: "I can't wait to celebrate with you.\n\nYour party page has the latest details (including the location once it's set) plus Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
-    button: "Open my party page",
+    button: "Open my party page", stay: true,
   });
   return render(p, g, {
     subject: "Thanks for letting me know",
@@ -196,6 +221,19 @@ Deno.serve(async (req) => {
     const action = url.searchParams.get("action") || "info";
 
     if (req.method === "GET" && action === "info") return json({ ok: true, party: await party() });
+
+    // "Save contact" for Jennifer's recommended drivers: a vCard phones open straight into Contacts
+    if (req.method === "GET" && action === "vcard") {
+      const p = await party();
+      const d = (p.drivers || [])[parseInt(url.searchParams.get("d") || "0", 10)];
+      if (!d) return new Response("Not found", { status: 404, headers: cors });
+      const v = (x: string) => String(x || "").replace(/[\\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+      const title = [d.name, d.label].filter(Boolean).join(" · ");
+      const card = ["BEGIN:VCARD", "VERSION:3.0", `N:;${v(title)};;;`, `FN:${v(title)}`, `ORG:${v(d.label || "Driver")}`,
+        `TEL;TYPE=CELL,VOICE:${d.phone}`, `NOTE:${v("Jennifer Schumacher recommendation (" + p.title + ")")}`, "END:VCARD"].join("\r\n");
+      const file = (d.name + "-" + (d.label || "driver")).toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".vcf";
+      return new Response(card, { headers: { ...cors, "Content-Type": "text/vcard; charset=utf-8", "Content-Disposition": `attachment; filename="${file}"`, "Cache-Control": "no-store" } });
+    }
 
     if (req.method === "POST" && action === "rsvp") {
       const b = await req.json().catch(() => ({}));
@@ -342,8 +380,12 @@ Deno.serve(async (req) => {
         if (Array.isArray(b.hotels)) {
           p.hotels = b.hotels.slice(0, 8).map((h: any) => {
             let url = clean(h?.url, 500); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
-            return { name: clean(h?.name, 120), note: clean(h?.note, 600), url, code: clean(h?.code, 200), phone: clean(h?.phone, 40) };
+            return { name: clean(h?.name, 120), note: clean(h?.note, 600), address: clean(h?.address, 300), url, code: clean(h?.code, 200), phone: clean(h?.phone, 40) };
           }).filter((h: any) => h.name);
+        }
+        if (Array.isArray(b.drivers)) {
+          p.drivers = b.drivers.slice(0, 6).map((d: any) => ({ name: clean(d?.name, 80), label: clean(d?.label, 80), phone: clean(d?.phone, 40) }))
+            .filter((d: any) => d.name && d.phone);
         }
         if (Array.isArray(b.gallery)) {
           const out: string[] = [];

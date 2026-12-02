@@ -459,7 +459,7 @@
 
   <nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist">
     <button role="tab" data-tab="party" aria-selected="true">The Party</button>
-    <button role="tab" data-tab="hotels" aria-selected="false">Hotels</button>
+    <button role="tab" data-tab="hotels" aria-selected="false">Hotels &amp; Rides</button>
     <button role="tab" data-tab="chat" aria-selected="false">Photo Booth<span class="tab-badge" id="chatBadge" hidden></span></button>
   </div></nav>
 
@@ -473,7 +473,7 @@
     </section>
 
     <section id="tab-hotels" hidden>
-      <div class="booth-hero"><h2>Jennifer's hotel picks</h2><p>Staying the night? These are her favorites nearby.</p></div>
+      <div class="booth-hero"><h2>Jennifer's hotel picks</h2><p>Staying the night? These are her favorites near the venue.</p></div>
       <div id="hotelList"></div>
     </section>
 
@@ -672,7 +672,7 @@
 
     // Where
     var hasLoc = p.location_name || p.location_address;
-    $('whereCard').innerHTML = '<div class="lbl">Where</div>' + (hasLoc
+    $('whereCard').innerHTML = (hasLoc ? '<img src="/big-50/venue.jpg" alt="" style="display:block;width:calc(100% + 40px);margin:-20px -20px 16px;aspect-ratio:16/10;object-fit:cover">' : '') + '<div class="lbl">Where</div>' + (hasLoc
       ? '<div class="big">' + esc(p.location_name || p.location_address) + '</div>' + (p.location_name && p.location_address ? '<div class="sm">' + esc(p.location_address) + '</div>' : '') +
         (p.location_note ? '<div class="sm" style="margin-top:8px">' + esc(p.location_note) + '</div>' : '') +
         (p.location_address ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn solid" type="button" id="mapBtn">' + PIN + '&nbsp; Get directions</button></div>' : '')
@@ -684,15 +684,25 @@
       ? '<div class="big">' + esc(p.dress_code.split('\n')[0]) + '</div>' + (p.dress_code.indexOf('\n') > -1 ? '<div class="sm">' + esc(p.dress_code.split('\n').slice(1).join('\n')) + '</div>' : '')
       : '<div class="big">Coming soon</div><div class="sm">Jennifer will share the dress code here.</div>');
 
-    // Hotels
-    var hs = p.hotels || [];
-    $('hotelList').innerHTML = hs.length ? hs.map(function(h, i){
+    // Hotels + drivers
+    var hs = p.hotels || [], ds = p.drivers || [];
+    var mq = function(q){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); };
+    $('hotelList').innerHTML = (hs.length ? hs.map(function(h, i){
+      var where = h.name + ' ' + (h.address || '');
       return '<div class="card blk hotel"><div class="num">0' + (i + 1) + '</div><h3>' + esc(h.name) + '</h3>' + (h.note ? '<div class="sm">' + esc(h.note) + '</div>' : '') +
+        (h.address ? '<a class="sm" style="color:#e8007d;text-decoration:none" href="' + esc(mq(where)) + '" target="_blank" rel="noopener">' + esc(h.address) + '</a>' : '') +
         (h.code ? '<span class="code">' + esc(h.code) + '</span>' : '') +
-        ((h.url || h.phone) ? '<div class="actions" style="grid-template-columns:' + (h.url && h.phone ? '1fr 1fr' : '1fr') + '">' +
-          (h.url ? '<a class="btn solid" href="' + esc(h.url) + '" target="_blank" rel="noopener">Book a room</a>' : '') +
-          (h.phone ? '<a class="btn" href="tel:' + esc(h.phone.replace(/[^\d+]/g, '')) + '">Call ' + esc(h.phone) + '</a>' : '') + '</div>' : '') + '</div>';
-    }).join('') : '<div class="chat-closed">Jennifer\u2019s hotel picks are coming soon.</div>';
+        '<div class="actions" style="grid-template-columns:' + ((h.url || h.phone) ? '1fr 1fr' : '1fr') + '">' +
+          '<a class="btn solid" href="' + esc(mq(where)) + '" target="_blank" rel="noopener">' + PIN + '&nbsp; Directions</a>' +
+          (h.url ? '<a class="btn" href="' + esc(h.url) + '" target="_blank" rel="noopener">Book a room</a>' : h.phone ? '<a class="btn" href="tel:' + esc(h.phone.replace(/[^\d+]/g, '')) + '">Call</a>' : '') + '</div></div>';
+    }).join('') : '<div class="chat-closed">Jennifer’s hotel picks are coming soon.</div>') +
+    (ds.length ? '<div class="booth-hero" style="margin-top:22px"><h2>Need a driver?</h2><p>Jennifer’s go-to drivers. Save their contact so you have it on the night.</p></div>' + ds.map(function(d, i){
+      var tel = String(d.phone).replace(/[^\d+]/g, '');
+      return '<div class="card blk hotel"><h3>' + esc(d.name) + (d.label ? ': <i style="color:#e8007d">' + esc(d.label) + '</i>' : '') + '</h3>' +
+        '<div class="sm">Jennifer Schumacher recommendation · ' + esc(d.phone) + '</div>' +
+        '<div class="actions" style="grid-template-columns:1.4fr 1fr 1fr"><a class="btn solid" style="white-space:nowrap;background:#ff2e97;border-color:#ff2e97;color:#0b0b0b" href="' + API + '?action=vcard&d=' + i + '">Save contact</a>' +
+        '<a class="btn" href="tel:' + esc(tel) + '">Call</a><a class="btn" href="sms:' + esc(tel) + '">Text</a></div></div>';
+    }).join('') : '');
 
     // Details + gift
     var giftBits = (p.details ? '<div class="lbl">The party</div><div class="sm" style="font-size:16px;color:var(--ink)">' + esc(p.details) + '</div>' : '') +
