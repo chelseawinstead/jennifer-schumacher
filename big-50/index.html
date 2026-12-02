@@ -592,11 +592,7 @@
       $('choice').hidden = true; $('form').hidden = true;
     }
     // preview of the "You're on the list!" screen for Jennifer and Chelsea: /big-50?preview=yes (nothing is saved)
-    if (new URLSearchParams(location.search).get('preview') === 'yes'){
-      answer = true; showDone('preview', false, '');
-      $('doneBtn').href = '/big-50/party'; $('back').hidden = true;
-      setTimeout(function(){ $('rsvp').scrollIntoView({ behavior:'smooth' }); }, 300);
-    }
+    if (new URLSearchParams(location.search).get('preview') === 'yes') location.replace('/big-50/confirmed?preview=yes');
   }).catch(function(){});
 
   // returning guest on this phone
@@ -668,7 +664,7 @@
         return err('That didn’t go through. Please try again.');
       }
       var id = INV || d.id;
-      if (!d.duplicate) store(id);
+      if (!d.duplicate){ store(id); location.href = '/big-50/confirmed?r=' + encodeURIComponent(id); return; }
       showDone(id, d.duplicate, body.email);
     }).catch(function(){ btn.disabled = false; btn.textContent = label; err('Check your connection and try again.'); });
   });

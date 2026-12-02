@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "big-50")
 
-PAGES = {"invite.html": "index.html", "party.html": "party/index.html", "team.html": "team/index.html"}
+PAGES = {"invite.html": "index.html", "party.html": "party/index.html", "team.html": "team/index.html", "confirmed.html": "confirmed/index.html"}
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
         shutil.copyfile(os.path.join(HERE, src), path)
     for img in ("og.jpg", "hero.jpg", "venue.jpg"):
         shutil.copyfile(os.path.join(HERE, img), os.path.join(OUT, img))
-    print("built big-50/ (invite, party, team)")
+    print("built big-50/ (invite, party, team, confirmed)")
 
 
 if __name__ == "__main__":

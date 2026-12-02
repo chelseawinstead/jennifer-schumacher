@@ -129,8 +129,8 @@ function render(p: Party, g: Target, o: { heading: string; body: string; subject
         ${row("Where", esc(whereLine(p)))}
         ${g.attending && g.plus_one ? row("Your +1", esc(g.plus_one_name || "Yes")) : ""}
       </table>`;
-  const button = o.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:28px"><tr><td style="background:#111111">
-        <a href="${link}" style="display:inline-block;padding:16px 30px;font:13px ${sans};letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-decoration:none">${esc(o.button)}</a>
+  const button = o.button ? `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 28px"><tr><td align="center" style="background:#ff2e97">
+        <a href="${link}" style="display:inline-block;padding:17px 34px;font:bold 13px ${sans};letter-spacing:.16em;text-transform:uppercase;color:#0b0b0b;text-decoration:none">${esc(o.button)}</a>
       </td></tr></table>` : "";
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f6f5f2">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f2"><tr><td align="center" style="padding:32px 16px">
