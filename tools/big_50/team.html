@@ -193,6 +193,7 @@
           <button type="button" data-f="removed" aria-pressed="false">Removed</button>
         </div>
         <button class="solid" type="button" id="addBtn">+ Invite a guest</button>
+        <button class="ghost" type="button" id="addRsvpBtn">+ Add an RSVP</button>
         <button class="ghost" type="button" id="csvBtn">Download spreadsheet</button>
       </div>
       <div id="list"></div>
@@ -373,6 +374,16 @@
       </div>
       <button class="ghost" type="button" id="readyDone" style="justify-self:start">Done</button>
     </div>
+    <div class="ready" id="askMail" hidden>
+      <b id="askTitle">Send the confirmation email?</b>
+      <span class="help" id="askHelp"></span>
+      <div class="row">
+        <button class="solid" type="button" id="askSend" style="padding:11px 16px">Send confirmation email</button>
+        <button class="ghost" type="button" id="askPreview">Preview it</button>
+        <button class="ghost" type="button" id="askSkip">Not now</button>
+      </div>
+      <p class="saved" id="askMsg" role="status"></p>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -475,19 +486,19 @@
   });
 
   // ---- add / edit ----
-  function openModal(g){
+  function openModal(g, rsvp){
     editing = g || null;
-    $('mTitle').textContent = g ? 'Edit RSVP' : 'Invite a guest';
+    $('mTitle').textContent = g ? 'Edit RSVP' : rsvp ? 'Add an RSVP' : 'Invite a guest';
     var v = g || { first_name:'', last_name:'', email:'', phone:'', attending:null, plus_one:false, plus_one_name:'', street:'', street2:'', city:'', state:'', zip:'' };
     $('mFirst').value = v.first_name; $('mLast').value = v.last_name; $('mEmail').value = v.email; $('mPhone').value = v.phone;
-    $('mAtt').value = v.attending === null ? '' : v.attending ? '1' : '0';
+    $('mAtt').value = v.attending === null ? (rsvp ? '1' : '') : v.attending ? '1' : '0';
     $('mStreet').value = v.street || ''; $('mStreet2').value = v.street2 || ''; $('mCity').value = v.city || ''; $('mState').value = v.state || ''; $('mZip').value = v.zip || ''; $('mPlus').checked = !!v.plus_one; $('mPlusName').value = v.plus_one_name || ''; $('mPlusWrap').hidden = !v.plus_one;
     $('mSendWrap').hidden = !!g; $('mSend').checked = false; $('mErr').textContent = '';
-    $('ready').hidden = true; document.querySelector('#modal .form').hidden = false; syncAtt();
+    $('ready').hidden = true; $('askMail').hidden = true; document.querySelector('#modal .form').hidden = false; syncAtt();
     $('modal').hidden = false; $('mFirst').focus();
   }
   $('mPlus').addEventListener('change', function(){ $('mPlusWrap').hidden = !this.checked; });
-  function syncAtt(){ var pend = $('mAtt').value === ''; $('mSendWrap').hidden = !!editing || pend || $('mAtt').value === '';
+  function syncAtt(){ var pend = $('mAtt').value === ''; $('mSendWrap').hidden = true;
     $('mSave').textContent = editing ? 'Save' : pend ? 'Create their invite link' : 'Save'; }
   $('mAtt').addEventListener('change', syncAtt);
   function inviteLink(id){ return SITE + '/big-50?i=' + id; }
@@ -512,6 +523,28 @@
   $('mClose').addEventListener('click', function(){ $('modal').hidden = true; });
   $('modal').addEventListener('click', function(e){ if (e.target.id === 'modal') $('modal').hidden = true; });
   $('addBtn').addEventListener('click', function(){ openModal(null); });
+  $('addRsvpBtn').addEventListener('click', function(){ openModal(null, true); });
+  // after adding (or switching) someone's answer, ask before emailing them
+  var askG = null;
+  function askMail(g){
+    askG = g; document.querySelector('#modal .form').hidden = true; $('ready').hidden = true; $('askMail').hidden = false; $('modal').hidden = false;
+    $('mTitle').textContent = g.first_name + ' ' + g.last_name;
+    $('askTitle').textContent = 'Send ' + g.first_name + ' the confirmation email?';
+    $('askHelp').textContent = (g.attending ? 'The “You’re on the list” email' + (g.plus_one ? ' (with ' + (g.plus_one_name || 'their +1') + ')' : '') + ', with the details, hotels, drivers and their Birthday App link' : 'The “Thanks for letting me know” email') + ', sent to ' + g.email + ' from your Gmail.';
+    $('askMsg').textContent = ''; $('askSend').disabled = false; $('askSend').textContent = 'Send confirmation email';
+  }
+  $('askSkip').addEventListener('click', function(){ $('modal').hidden = true; toast('Saved. No email sent.'); });
+  $('askPreview').addEventListener('click', function(){
+    $('modal').hidden = true; document.querySelector('nav.tabs [data-tab="email"]').click();
+    document.querySelector('#emailNav [data-pane="auto"]').click(); preview(askG && askG.attending === false ? 'no' : 'yes');
+  });
+  $('askSend').addEventListener('click', function(){
+    var btn = this; btn.disabled = true; btn.textContent = 'Sending…';
+    api('team-resend', { id: askG.id }).then(function(d){
+      if (d.ok){ $('modal').hidden = true; toast('Confirmation sent to ' + askG.first_name); load(); }
+      else { btn.disabled = false; btn.textContent = 'Try again'; $('askMsg').textContent = 'That didn’t send: ' + (d.error || 'try again'); }
+    }).catch(function(){ btn.disabled = false; btn.textContent = 'Try again'; });
+  });
   $('mSave').addEventListener('click', function(){
     var v = function(id){ return $(id).value.trim(); };
     var a = $('mAtt').value;
@@ -523,13 +556,16 @@
     var btn = this; btn.disabled = true;
     var req = editing ? api('team-guest-save', savePayload)
       : api('team-add', { first:f.first_name, last:f.last_name, email:f.email, phone:f.phone, attending:f.attending, plus_one:f.plus_one, plus_one_name:f.plus_one_name,
-          street:f.street, street2:f.street2, city:f.city, state:f.state, zip:f.zip, send_email:$('mSend').checked });
+          street:f.street, street2:f.street2, city:f.city, state:f.state, zip:f.zip, send_email:false });
     req.then(function(d){
       btn.disabled = false;
       if (!d.ok){ $('mErr').textContent = d.error === 'duplicate_phone' ? 'That phone number is already on the list.' : d.error === 'duplicate' ? 'Someone already RSVP\u2019d with that email.' : d.error === 'email' ? 'That email doesn\u2019t look right.' : 'That didn\u2019t save. Try again.'; return; }
-      var wasNew = !editing;
+      var wasNew = !editing, before = editing, gid = d.id || (editing && editing.id);
+      var changed = wasNew ? f.attending !== null : (f.attending !== null && before.attending !== f.attending);
       load().then(function(){
-        if (wasNew && f.attending === null && d.id){ var g = D.guests.filter(function(x){ return x.id === d.id; })[0]; if (g) return showReady(g, false); }
+        var g = D.guests.filter(function(x){ return x.id === gid; })[0];
+        if (wasNew && f.attending === null && g) return showReady(g, false);
+        if (changed && g && g.email) return askMail(g);
         $('modal').hidden = true; toast('Saved');
       });
     }).catch(function(){ btn.disabled = false; });
