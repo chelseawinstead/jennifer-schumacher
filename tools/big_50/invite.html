@@ -72,6 +72,7 @@
 
   /* the countdown stays a black card: one of the page's black accents */
   .count{ position:absolute; z-index:3; left:32px; bottom:36px; background:var(--black); border-top:3px solid var(--pink); padding:20px 24px 16px; min-width:330px; color:#fff; box-shadow:0 18px 40px rgba(0,0,0,.25); }
+  .hero-copy .count{ position:relative; left:auto; bottom:auto; display:inline-block; margin:36px 0 0; box-shadow:0 14px 32px rgba(0,0,0,.18); }
   .count .kick{ font-size:11px; margin-bottom:10px; color:var(--pink); }
   .count .units{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; text-align:center; }
   .count b{ display:block; font-family:var(--serif); font-weight:500; font-size:52px; line-height:1; color:var(--pink); text-shadow:0 0 18px rgba(255,46,151,.5); }
@@ -321,16 +322,6 @@
   </div>
 </section>
 
-<section class="band" style="padding-top:0">
-  <div class="wrap">
-    <div class="head rv">
-      <h2>Fifty years <span class="neon">in the making</span></h2>
-      <p>Grab a glass. We're celebrating all of it.</p>
-    </div>
-    <div class="wall" id="wall"></div>
-  </div>
-</section>
-
 <section class="band rsvp-band" id="rsvp">
   <div class="wrap rsvp-grid">
     <div class="rsvp-intro rv">
@@ -449,10 +440,10 @@
     return true;
   }
   if (tick()) setInterval(tick, 1000);
-  // phones: the countdown sits under the buttons instead of over the photo
+  // the countdown sits under the buttons (keeps Jennifer's photo clear)
   (function(){
     var mq = matchMedia('(max-width:900px)'), card = $('count'), photo = document.querySelector('.hero-photo'), copy = document.querySelector('.hero-copy');
-    function place(){ if (mq.matches) copy.appendChild(card); else photo.appendChild(card); }
+    function place(){ copy.appendChild(card); }
     place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
   })();
 
@@ -516,6 +507,7 @@
     '<svg class="art" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#a0a0a0"/><stop offset="1" stop-color="#ececec"/></linearGradient></defs><rect width="800" height="400" fill="#151515"/><text x="400" y="232" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="120" letter-spacing="18" fill="url(#g6)">CHEERS</text><line x1="250" y1="276" x2="550" y2="276" stroke="#777" stroke-width="2"/><g fill="#fff"><path d="M150 120l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M660 270l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></g></svg>'
   ];
   function wall(photos){
+    if (!$('wall')) return;
     var html = '';
     for (var i = 0; i < 6; i++){
       var u = photos[i] || (i === 0 ? '/big-50/hero.jpg' : '');
