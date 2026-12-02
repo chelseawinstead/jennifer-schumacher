@@ -331,6 +331,17 @@ Deno.serve(async (req) => {
       return json(row.r);
     }
 
+    // a guest's own profile photo (shown on their posts in the Photo Booth)
+    if (req.method === "POST" && action === "me-photo") {
+      const b = await req.json().catch(() => ({}));
+      const id = clean(b.r, 40);
+      if (!UUID.test(id)) return json({ ok: false }, 404);
+      const url = String(b.photo || "");
+      if (url && !isOurPhoto(url)) return json({ ok: false, error: "photo" }, 400);
+      const [row] = await sql`select big_50.set_photo(${id}::uuid, ${url}) as r`;
+      return json(row.r, row.r.ok ? 200 : 404);
+    }
+
     if (req.method === "POST" && action === "find") {
       const b = await req.json().catch(() => ({}));
       const [row] = await sql`select big_50.find_by_phone(${clean(b.phone, 40)}, ${clean(b.first, 80)}) as id`;

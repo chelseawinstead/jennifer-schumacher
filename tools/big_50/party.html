@@ -338,6 +338,7 @@
   .sheet-head h2{ font-size:28px; }
   .x{ background:none; border:0; font-size:15px; color:var(--muted); padding:8px; }
   .photo-row{ display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+  .me-photo{ margin:18px 0 0; padding-top:16px; border-top:1px solid var(--line); }
   .photo-row .av{ width:84px; height:84px; font-size:30px; }
   .photo-row .btns{ display:grid; gap:8px; }
   .lnk{ background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; font-size:14px; text-align:left; }
@@ -676,6 +677,14 @@
         (me.attending ? 'You\u2019re on the list' + plus : 'You said you can\u2019t make it') + '</b><span>' +
         (me.attending ? 'Jennifer looks forward to celebrating with you!' : 'If plans change, Jennifer would love to see you.') + '</span></div></div>' +
         '<div class="actions" style="grid-template-columns:1fr;margin-top:16px"><button class="btn" type="button" id="editBtn">' + (me.attending ? 'Change my RSVP' : 'Actually, I can come!') + '</button></div>';
+    if (!me.public && (me.attending || me.is_host)){
+      $('rsvpCard').insertAdjacentHTML('beforeend', '<div class="photo-row me-photo"><span class="av">' + avatar(me) + '</span><div><b style="display:block;font-weight:500">' +
+        (me.photo_url ? 'Your photo' : 'Add your photo') + '</b><span style="display:block;margin:2px 0 8px;font-size:14px;color:var(--muted)">' + (me.photo_url ? 'Friends see it on your Photo Booth posts.' : 'So friends see your face on your Photo Booth posts.') + '</span>' +
+        '<div class="btns" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="mePhotoBtn" style="min-height:40px">' + (me.photo_url ? 'Change photo' : 'Add my photo') + '</button>' +
+        (me.photo_url ? '<button class="btn" type="button" id="mePhotoRm" style="min-height:40px">Remove</button>' : '') + '</div></div></div>');
+      $('mePhotoBtn').addEventListener('click', function(){ $('mePhotoFile').click(); });
+      if ($('mePhotoRm')) $('mePhotoRm').addEventListener('click', function(){ saveMePhoto(''); });
+    }
     var eb = $('editBtn'); if (eb) eb.addEventListener('click', openSheet);
     var fb = $('findBtn'); if (fb) fb.addEventListener('click', function(){ showTab('chat'); });
 
@@ -941,6 +950,27 @@
       img.src = url;
     });
   }
+  // ---- my profile photo (square, 800px) ----
+  function saveMePhoto(url){
+    var b = $('mePhotoBtn'); if (b){ b.disabled = true; b.textContent = url === '' ? 'Removing…' : 'Saving…'; }
+    return post('me-photo', { r:R, photo:url }).then(function(d){
+      if (!d.ok) throw 0; data.me.photo_url = url || null; render(); toast(url ? 'Photo saved' : 'Photo removed');
+    }).catch(function(){ if (b){ b.disabled = false; b.textContent = 'Try again'; } });
+  }
+  document.body.insertAdjacentHTML('beforeend', '<input type="file" id="mePhotoFile" accept="image/*" hidden>');
+  $('mePhotoFile').addEventListener('change', function(){
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    var img = new Image(), url = URL.createObjectURL(f), b = $('mePhotoBtn');
+    if (b){ b.disabled = true; b.textContent = 'Uploading…'; }
+    img.onload = function(){
+      var s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 800;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 800, 800); URL.revokeObjectURL(url);
+      post('feed-photo', { r:R, photo:c.toDataURL('image/jpeg', 0.86) }).then(function(res){ if (!res.ok) throw 0; return saveMePhoto(res.url); })
+        .catch(function(){ if (b){ b.disabled = false; b.textContent = 'Try again'; } });
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); if (b){ b.disabled = false; b.textContent = 'Add my photo'; } };
+    img.src = url;
+  });
   var composers = [], uploading = false;
   // each photo goes up on its own (full quality, no giant request), then the post is made with the saved links
   function uploadAll(list, btn){
