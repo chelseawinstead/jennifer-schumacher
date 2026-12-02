@@ -63,21 +63,42 @@ const maps = (q: string) => "https://www.google.com/maps/search/?api=1&query=" +
 function stayBlock(p: Party, sans: string, serif: string) {
   const hs = (p.hotels || []) as any[], ds = (p.drivers || []) as any[];
   if (!hs.length && !ds.length) return { html: "", text: "" };
-  const head = (t: string) => `<div style="font:12px ${sans};letter-spacing:.24em;text-transform:uppercase;color:#e8007d;margin:28px 0 10px">${t}</div>`;
+  // email-safe cards: tables + inline styles so Gmail/Outlook/Apple Mail all render them
+  const head = (t: string, sub: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 14px"><tr><td style="background:#0b0b0b;padding:18px 22px;border-left:4px solid #ff2e97">
+      <div style="font:500 24px ${serif};color:#ffffff">${t}</div><div style="font:13px/1.5 ${sans};color:#b9b9b9;margin-top:2px">${sub}</div></td></tr></table>`;
+  const btn = (href: string, label: string, hot = false) => `<td style="padding:0 8px 0 0"><a href="${esc(href)}" style="display:inline-block;padding:10px 16px;font:600 12px ${sans};letter-spacing:.12em;text-transform:uppercase;text-decoration:none;${hot ? "background:#ff2e97;color:#0b0b0b;border:1px solid #ff2e97" : "background:#111111;color:#ffffff;border:1px solid #111111"}">${label}</a></td>`;
+  const card = (inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border:1px solid #ececec;background:#ffffff"><tr><td style="padding:18px 20px">${inner}</td></tr></table>`;
   let html = "", text = "";
   if (hs.length) {
-    html += head("Jennifer's hotel picks") + hs.map((h) => `<div style="padding:12px 0;border-bottom:1px solid #eeeeee">
-      <a href="${esc(h.url || maps(h.name + " " + (h.address || "")))}" style="font:500 20px ${serif};color:#111111;text-decoration:none">${esc(h.name)}</a>
-      ${h.note ? `<div style="font:13px ${sans};color:#8a8a8a">${esc(h.note)}</div>` : ""}
-      ${h.address ? `<a href="${esc(maps(h.name + " " + h.address))}" style="font:14px ${sans};color:#e8007d">${esc(h.address)}</a>` : ""}
-      ${h.code ? `<div style="font:13px ${sans};color:#111;margin-top:4px">${esc(h.code)}</div>` : ""}</div>`).join("");
+    // two hotels per row, photo on top (Jennifer uploads one per hotel; a black tile until she does)
+    const cell = (h: any, i: number) => {
+      const dir = maps(h.name + " " + (h.address || ""));
+      const pic = h.photo
+        ? `<a href="${esc(h.url || dir)}"><img src="${esc(h.photo)}" width="262" alt="${esc(h.name)}" style="display:block;width:100%;height:auto;border:0"></a>`
+        : `<div style="background:#0b0b0b;height:150px;text-align:center;font:italic 44px/150px ${serif};color:#ff2e97">0${i + 1}</div>`;
+      return `<td width="50%" valign="top" style="padding:${i % 2 ? "0 0 12px 6px" : "0 6px 12px 0"}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ececec;background:#ffffff">
+        <tr><td>${pic}</td></tr>
+        <tr><td style="padding:14px 14px 16px">
+          <div style="font:500 19px/1.2 ${serif};color:#111111">${esc(h.name)}</div>
+          ${h.note ? `<div style="font:12px/1.5 ${sans};color:#8a8a8a;margin-top:3px">${esc(h.note)}</div>` : ""}
+          ${h.address ? `<div style="font:13px/1.45 ${sans};color:#55585c;margin-top:3px">${esc(h.address)}</div>` : ""}
+          ${h.code ? `<div style="font:12px ${sans};color:#111;margin-top:4px">${esc(h.code)}</div>` : ""}
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>${btn(dir, "Directions")}${h.url ? btn(h.url, "Book") : ""}</tr></table>
+        </td></tr></table></td>`;
+    };
+    let rows = "";
+    for (let i = 0; i < hs.length; i += 2) rows += `<tr>${cell(hs[i], i)}${hs[i + 1] ? cell(hs[i + 1], i + 1) : `<td width="50%" style="padding:0 0 12px 6px"></td>`}</tr>`;
+    html += head("Jennifer's hotel picks", "Staying the night? These are her favorites near the venue.") +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
     text += "\n\nJennifer's hotel picks:\n" + hs.map((h) => `- ${h.name}${h.note ? " (" + h.note + ")" : ""}${h.address ? ", " + h.address : ""}`).join("\n");
   }
   if (ds.length) {
-    html += head("Need a driver?") + ds.map((d, i) => `<div style="padding:12px 0;border-bottom:1px solid #eeeeee">
-      <span style="font:500 20px ${serif};color:#111111">${esc(d.name)}${d.label ? `: <i style="color:#e8007d">${esc(d.label)}</i>` : ""}</span><br><span style="font:13px ${sans};color:#8a8a8a">Jennifer Schumacher recommendation</span><br>
-      <a href="tel:${esc(String(d.phone).replace(/[^\d+]/g, ""))}" style="font:15px ${sans};color:#111111">${esc(d.phone)}</a>
-      &nbsp;·&nbsp; <a href="${FN}?action=vcard&d=${i}" style="font:14px ${sans};color:#e8007d">Save contact</a></div>`).join("");
+    html += head("Need a driver?", "Jennifer's go-to drivers. Save their contact so you have it on the night.") + ds.map((d, i) => {
+      const tel = String(d.phone).replace(/[^\d+]/g, "");
+      return card(`<div style="font:500 22px/1.2 ${serif};color:#111111">${esc(d.name)}${d.label ? `: <i style="color:#e8007d">${esc(d.label)}</i>` : ""}</div>
+        <div style="font:13px ${sans};color:#8a8a8a;margin-top:2px">Jennifer Schumacher recommendation &middot; ${esc(d.phone)}</div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>${btn(`${FN}?action=vcard&d=${i}`, "Save contact", true)}${btn("tel:" + tel, "Call")}${btn("sms:" + tel, "Text")}</tr></table>`);
+    }).join("");
     text += "\n\nNeed a driver?\n" + ds.map((d) => `- ${d.name} (${d.label || "driver"}): ${d.phone}`).join("\n");
   }
   return { html, text };
@@ -129,7 +150,7 @@ function confirmEmail(p: Party, g: Target) {
   if (g.attending) return render(p, g, {
     subject: "You're on the list for " + p.title + " 🥂",
     heading: "You're on the list, {first_name}!",
-    body: "I can't wait to celebrate with you.\n\nYour party page has all the details, Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
+    body: "I look forward to celebrating with you!!!\n\nYour party page has all the details, Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
     button: "Open my party page", stay: true,
   });
   return render(p, g, {
@@ -378,10 +399,16 @@ Deno.serve(async (req) => {
           if (k in b) p[k] = String(b[k] ?? "").trim();
         if (p.charity_url && !/^https?:\/\//i.test(String(p.charity_url))) p.charity_url = "https://" + p.charity_url;
         if (Array.isArray(b.hotels)) {
-          p.hotels = b.hotels.slice(0, 8).map((h: any) => {
+          const out: any[] = [];
+          for (const h of b.hotels.slice(0, 8)) {
             let url = clean(h?.url, 500); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
-            return { name: clean(h?.name, 120), note: clean(h?.note, 600), address: clean(h?.address, 300), url, code: clean(h?.code, 200), phone: clean(h?.phone, 40) };
-          }).filter((h: any) => h.name);
+            let photo = "";
+            if (isOurPhoto(h?.photo)) photo = h.photo;
+            else if (String(h?.photo || "").startsWith("data:image/jpeg")) { const u = await uploadOne(h.photo); if (typeof u === "string") photo = u; }
+            const row = { name: clean(h?.name, 120), note: clean(h?.note, 600), address: clean(h?.address, 300), url, code: clean(h?.code, 200), phone: clean(h?.phone, 40), photo };
+            if (row.name) out.push(row);
+          }
+          p.hotels = out;
         }
         if (Array.isArray(b.drivers)) {
           p.drivers = b.drivers.slice(0, 6).map((d: any) => ({ name: clean(d?.name, 80), label: clean(d?.label, 80), phone: clean(d?.phone, 40) }))

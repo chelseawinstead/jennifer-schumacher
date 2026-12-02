@@ -660,7 +660,7 @@
       ? '<div class="status"><span class="tick">🎂</span><div><b>This is your party page, Jennifer</b><span>Post in Chat as the host. Edit details from your team page.</span></div></div>'
       : '<div class="status' + (me.attending ? '' : ' no') + '"><span class="tick">' + (me.attending ? '🥂' : '💛') + '</span><div><b>' +
         (me.attending ? 'You\u2019re on the list' + plus : 'You said you can\u2019t make it') + '</b><span>' +
-        (me.attending ? 'Jennifer can\u2019t wait to celebrate with you.' : 'If plans change, Jennifer would love to see you.') + '</span></div></div>' +
+        (me.attending ? 'Jennifer looks forward to celebrating with you!' : 'If plans change, Jennifer would love to see you.') + '</span></div></div>' +
         '<div class="actions" style="grid-template-columns:1fr;margin-top:16px"><button class="btn" type="button" id="editBtn">' + (me.attending ? 'Change my RSVP' : 'Actually, I can come!') + '</button></div>';
     var eb = $('editBtn'); if (eb) eb.addEventListener('click', openSheet);
     var fb = $('findBtn'); if (fb) fb.addEventListener('click', function(){ showTab('chat'); });
@@ -689,7 +689,7 @@
     var mq = function(q){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); };
     $('hotelList').innerHTML = (hs.length ? hs.map(function(h, i){
       var where = h.name + ' ' + (h.address || '');
-      return '<div class="card blk hotel"><div class="num">0' + (i + 1) + '</div><h3>' + esc(h.name) + '</h3>' + (h.note ? '<div class="sm">' + esc(h.note) + '</div>' : '') +
+      return '<div class="card blk hotel">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" style="display:block;width:calc(100% + 40px);max-width:none;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 16px">' : '') + '<div class="num">0' + (i + 1) + '</div><h3>' + esc(h.name) + '</h3>' + (h.note ? '<div class="sm">' + esc(h.note) + '</div>' : '') +
         (h.address ? '<a class="sm" style="color:#e8007d;text-decoration:none" href="' + esc(mq(where)) + '" target="_blank" rel="noopener">' + esc(h.address) + '</a>' : '') +
         (h.code ? '<span class="code">' + esc(h.code) + '</span>' : '') +
         '<div class="actions" style="grid-template-columns:' + ((h.url || h.phone) ? '1fr 1fr' : '1fr') + '">' +

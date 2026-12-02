@@ -74,6 +74,12 @@
   }
 
   .form{ max-width:640px; display:grid; gap:14px; }
+  .autowrap{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; margin-bottom:40px; }
+  .autoframe{ width:100%; height:720px; border:1px solid var(--line); background:#f6f5f2; }
+  @media (min-width:1100px){
+    .autowrap{ grid-template-columns:minmax(300px,420px) minmax(0,680px); gap:40px; align-items:start; }
+    .autoframe{ height:calc(100vh - 140px); min-height:640px; position:sticky; top:20px; }
+  }
   .form h2{ font-size:30px; }
   .help{ font-size:14px; color:var(--muted); }
   label.f{ display:block; font-size:13px; color:var(--warm); }
@@ -109,6 +115,8 @@
   .slot .bar button, .slot .bar label{ background:#fff; color:#111; border:0; font-size:12px; padding:5px 9px; cursor:pointer; }
   .hotel-row{ border:1px solid var(--line); padding:14px; display:grid; gap:10px; }
   .hotel-row .top{ display:flex; justify-content:space-between; align-items:center; }
+  .hphoto{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .hphoto img, .hphoto .ph{ width:160px; aspect-ratio:4/3; object-fit:cover; background:#111; color:#9a9a9a; display:flex; align-items:center; justify-content:center; font-size:12px; }
   .hotel-row .top b{ font-family:'Cormorant Garamond',Georgia,serif; font-weight:400; font-size:18px; }
   .modal{ position:fixed; inset:0; background:rgba(20,24,29,.45); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; }
   .ready{ background:var(--stone); padding:16px; display:grid; gap:12px; }
@@ -223,7 +231,7 @@
           <legend>Invite page photo wall</legend>
           <p class="help" style="margin:0">Six spots on the invite page. Empty spots show designed party art until you add a photo. Photos save when you press Save party details.</p>
           <div class="gal" id="gal"></div>
-          <input type="file" id="galFile" accept="image/*" hidden>
+          <input type="file" id="galFile" accept="image/*" hidden><input type="file" id="hotelFile" accept="image/*" hidden>
         </fieldset>
         <fieldset>
           <legend>Invitation wording</legend>
@@ -246,15 +254,17 @@
 
     <!-- Email -->
     <section id="tab-email" hidden>
-      <div class="form" style="margin-bottom:34px">
+      <div class="autowrap">
+      <div class="form autoleft">
         <h2>Automatic emails</h2>
         <p class="help">These go out on their own the moment a guest RSVPs, from Jennifer's Gmail. They always use the current party details, hotels and drivers. This preview uses a sample guest; nothing is sent.</p>
         <div class="autotabs" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="ghost" type="button" data-prev="yes" aria-pressed="true" style="padding:10px 14px">When they're attending</button>
           <button class="ghost" type="button" data-prev="no" aria-pressed="false" style="padding:10px 14px">When they can't make it</button>
         </div>
-        <p style="margin:14px 0 8px;font-size:14px;color:var(--muted)">Subject: <b id="prevSubj" style="color:var(--ink);font-weight:500">Loading…</b></p>
-        <iframe id="prevFrame" title="Email preview" style="width:100%;height:720px;border:1px solid var(--line);background:#f6f5f2"></iframe>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted)">Subject: <b id="prevSubj" style="color:var(--ink);font-weight:500">Loading…</b></p>
+      </div>
+      <iframe id="prevFrame" class="autoframe" title="Email preview"></iframe>
       </div>
       <div class="form">
         <h2>Email guests</h2>
@@ -524,6 +534,9 @@
       return '<div class="hotel-row" data-i="' + i + '"><div class="top"><b>Hotel ' + (i + 1) + '</b><span>' +
         (i ? '<button class="ghost" type="button" data-h="up" style="padding:5px 10px">↑</button> ' : '') +
         '<button class="danger" type="button" data-h="rm" style="padding:5px 10px">Remove</button></span></div>' +
+        '<div class="hphoto">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="">' : '<div class="ph">No photo yet</div>') +
+          '<span><button class="ghost" type="button" data-h="photo" style="padding:7px 12px">' + (h.photo ? 'Replace photo' : 'Add photo') + '</button>' +
+          (h.photo ? ' <button class="ghost" type="button" data-h="nophoto" style="padding:7px 12px">Remove photo</button>' : '') + '</span></div>' +
         '<label class="f">Hotel name<input data-k="name" value="' + esc(h.name || '') + '"></label>' +
         '<label class="f">Why she loves it (optional)<textarea data-k="note" style="min-height:60px">' + esc(h.note || '') + '</textarea></label>' +
         '<label class="f">Address (guests tap it for directions)<input data-k="address" value="' + esc(h.address || '') + '"></label>' +
@@ -536,10 +549,27 @@
   $('hotels').addEventListener('input', function(e){ var k = e.target.dataset.k; if (!k) return; hotels[+e.target.closest('.hotel-row').dataset.i][k] = e.target.value; });
   $('hotels').addEventListener('click', function(e){
     var b = e.target.closest('[data-h]'); if (!b) return; var i = +b.closest('.hotel-row').dataset.i;
+    if (b.dataset.h === 'photo'){ hotelSlot = i; $('hotelFile').click(); return; }
+    if (b.dataset.h === 'nophoto'){ hotels[i].photo = ''; drawHotels(); return; }
     if (b.dataset.h === 'rm') hotels.splice(i, 1); else { var t = hotels[i]; hotels[i] = hotels[i - 1]; hotels[i - 1] = t; }
     drawHotels();
   });
-  $('addHotel').addEventListener('click', function(){ hotels.push({ name:'', note:'', address:'', url:'', phone:'', code:'' }); drawHotels(); $('hotels').lastChild.querySelector('input').focus(); });
+  var hotelSlot = 0;
+  $('hotelFile').addEventListener('change', function(){
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function(){
+      // crop to 4:3 so every hotel card lines up
+      var W = img.naturalWidth, H = img.naturalHeight, cw = W, ch = Math.round(W * 3 / 4);
+      if (ch > H){ ch = H; cw = Math.round(H * 4 / 3); }
+      var c = document.createElement('canvas'); c.width = 1200; c.height = 900;
+      c.getContext('2d').drawImage(img, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, 1200, 900); URL.revokeObjectURL(url);
+      hotels[hotelSlot].photo = c.toDataURL('image/jpeg', 0.84); drawHotels();
+      $('savedMsg').textContent = 'Photo added. Press Save party details to use it.';
+    };
+    img.src = url;
+  });
+  $('addHotel').addEventListener('click', function(){ hotels.push({ name:'', note:'', address:'', url:'', phone:'', code:'', photo:'' }); drawHotels(); $('hotels').lastChild.querySelector('input').focus(); });
 
   // drivers editor
   var drivers = [];
