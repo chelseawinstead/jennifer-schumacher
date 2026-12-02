@@ -219,7 +219,7 @@
           <div id="drivers" style="display:grid;gap:10px"></div>
           <div><button class="ghost" type="button" id="addDriver">+ Add a driver</button></div>
         </fieldset>
-        <fieldset>
+        <fieldset hidden style="display:none">
           <legend>Invite page photo wall</legend>
           <p class="help" style="margin:0">Six spots on the invite page. Empty spots show designed party art until you add a photo. Photos save when you press Save party details.</p>
           <div class="gal" id="gal"></div>
@@ -578,7 +578,7 @@
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
       charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, rsvp_closed:$('sClosed').checked, app_closes_at:closes,
-      dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }), gallery: gallery.filter(Boolean) })
+      dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }) })
     .then(function(d){
       btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = 'That didn’t save. Try again.'; return; }
       D = d; fillDetails.done = false; render(); $('savedMsg').textContent = 'Saved. Guests see the update now.';
