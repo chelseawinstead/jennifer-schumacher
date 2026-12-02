@@ -74,6 +74,13 @@
   }
 
   .form{ max-width:640px; display:grid; gap:14px; }
+  .subnav{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 22px; }
+  .subnav button{ border:1px solid var(--line); background:#fff; padding:9px 14px; font-size:14px; color:var(--muted); cursor:pointer; }
+  .subnav button[aria-selected="true"]{ background:#111; border-color:#111; color:#fff; }
+  .remcard{ border:1px solid var(--line); padding:14px; display:grid; gap:10px; }
+  .remcard.shown{ border-color:#ff2e97; box-shadow:inset 3px 0 0 #ff2e97; }
+  .remcard .top{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .remcard .top b{ font-family:'Cormorant Garamond',Georgia,serif; font-weight:500; font-size:20px; }
   .autowrap{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; margin-bottom:40px; }
   .autoframe{ width:100%; height:720px; border:1px solid var(--line); background:#f6f5f2; }
   @media (min-width:1100px){
@@ -254,6 +261,12 @@
 
     <!-- Email -->
     <section id="tab-email" hidden>
+      <div class="subnav" id="emailNav">
+        <button type="button" data-pane="auto" aria-selected="true">Automatic emails</button>
+        <button type="button" data-pane="rem" aria-selected="false">Reminders</button>
+        <button type="button" data-pane="send" aria-selected="false">Send an email</button>
+      </div>
+      <div class="pane" data-pane="auto">
       <div class="autowrap">
       <div class="form autoleft">
         <h2>Automatic emails</h2>
@@ -266,6 +279,27 @@
       </div>
       <iframe id="prevFrame" class="autoframe" title="Email preview"></iframe>
       </div>
+      </div>
+      <div class="pane" data-pane="rem" hidden>
+      <div class="autowrap">
+        <div class="form autoleft">
+          <h2>Reminders</h2>
+          <p class="help">Sent on their own to everyone attending who gave an email, from Jennifer's Gmail. Each includes the date, time, venue and an "Open Jennifer's party app" button. Type <b>{first_name}</b> to use their first name.</p>
+          <div id="remList" style="display:grid;gap:14px"></div>
+          <div><button class="solid" type="button" id="remSave" style="padding:13px 24px">Save reminders</button></div>
+          <div class="two" style="align-items:end">
+            <label class="f">Send a test to<input id="remTest" type="email" placeholder="you@example.com"></label>
+            <button class="ghost" type="button" id="remTestBtn" style="padding:11px 14px">Send test of shown reminder</button>
+          </div>
+          <p class="saved" id="remMsg" role="status"></p>
+        </div>
+        <div>
+          <p style="margin:0 0 8px;font-size:14px;color:var(--muted)">Subject: <b id="remSubj" style="color:var(--ink);font-weight:500">Loading…</b></p>
+          <iframe id="remFrame" class="autoframe" title="Reminder preview"></iframe>
+        </div>
+      </div>
+      </div>
+      <div class="pane" data-pane="send" hidden>
       <div class="form">
         <h2>Email guests</h2>
         <p class="help">Sends from Jennifer's Gmail. Each guest gets their own copy. Type <b>{first_name}</b> to use their first name.</p>
@@ -279,13 +313,14 @@
         <label class="f">Subject<input id="eSubject" maxlength="200" placeholder="e.g. We have a location! 🥂"></label>
         <label class="f">Message<textarea id="eBody" style="min-height:180px" placeholder="Hi {first_name},&#10;&#10;"></textarea></label>
         <label class="check"><input type="checkbox" id="eDetails" checked><span>Include the date, time and location</span></label>
-        <label class="check"><input type="checkbox" id="eButton" checked><span>Include an "Open my party page" button (their personal link)</span></label>
+        <label class="check"><input type="checkbox" id="eButton" checked><span>Include an "Open Jennifer's party app" button (their personal link)</span></label>
         <div class="two" style="align-items:end">
           <label class="f">Send a test to<input id="eTest" type="email" placeholder="you@example.com"></label>
           <button class="ghost" type="button" id="eTestBtn" style="padding:11px 14px">Send test</button>
         </div>
         <div><button class="solid" type="button" id="eSend" style="padding:13px 24px">Send</button></div>
         <p class="saved" id="eMsg" role="status"></p>
+      </div>
       </div>
     </section>
 
@@ -730,6 +765,70 @@
     }).catch(function(e){ if (e && e.message === 'pw') return; $('prevSubj').textContent = 'Couldn’t load the preview. Try again.'; });
   }
   document.querySelector('.autotabs').addEventListener('click', function(e){ var b = e.target.closest('[data-prev]'); if (b) preview(b.dataset.prev); });
+
+
+  // ---- sub-tabs (Party details sections, Email panes) ----
+  function subtabs(nav, panes){
+    nav.addEventListener('click', function(e){
+      var b = e.target.closest('[data-pane]'); if (!b) return;
+      nav.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-selected', String(x === b)); });
+      panes.forEach(function(p){ p.hidden = p.dataset.pane !== b.dataset.pane; });
+      if (b.dataset.pane === 'rem') loadReminders();
+    });
+  }
+  subtabs($('emailNav'), Array.prototype.slice.call(document.querySelectorAll('#tab-email > .pane')));
+  (function(){
+    var form = document.querySelector('#tab-details .form'), sets = Array.prototype.slice.call(form.querySelectorAll(':scope > fieldset')).filter(function(f){ return !f.hidden; });
+    var nav = document.createElement('div'); nav.className = 'subnav';
+    sets.forEach(function(f, i){
+      var name = f.querySelector('legend').textContent.replace('Recommended drivers', 'Drivers').replace('Invitation wording', 'Wording').replace('Hotel picks', 'Hotels');
+      f.dataset.pane = 'p' + i; if (i) f.hidden = true;
+      nav.insertAdjacentHTML('beforeend', '<button type="button" data-pane="p' + i + '" aria-selected="' + (i ? 'false' : 'true') + '">' + esc(name) + '</button>');
+    });
+    sets[0].parentNode.insertBefore(nav, sets[0]);
+    subtabs(nav, sets);
+  })();
+
+  // ---- reminders (24 hours and 2 hours before) ----
+  var REM = null, remShown = '24h';
+  function fmtSend(iso){ try { return new Date(iso).toLocaleString('en-US', { timeZone:'America/Phoenix', weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) + ' Arizona time'; } catch(e){ return ''; } }
+  function drawReminders(){
+    $('remList').innerHTML = REM.map(function(r){
+      var label = r.key === '24h' ? '24 hours before' : r.key === '2h' ? '2 hours before' : r.hours + ' hours before';
+      return '<div class="remcard' + (r.key === remShown ? ' shown' : '') + '" data-key="' + esc(r.key) + '"><div class="top"><b>' + label + '</b>' +
+        '<label class="check" style="margin:0"><input type="checkbox" data-r="on"' + (r.on ? ' checked' : '') + '><span>On</span></label></div>' +
+        '<span class="help" style="margin:0">Goes out ' + esc(fmtSend(r.send_at)) + (r.sent ? ' · sent to ' + r.sent : '') + '</span>' +
+        '<label class="f">Subject<input data-r="subject" maxlength="200" value="' + esc(r.subject || '') + '"></label>' +
+        '<label class="f">Message<textarea data-r="body" style="min-height:130px">' + esc(r.body || '') + '</textarea></label>' +
+        '<div><button class="ghost" type="button" data-r="show" style="padding:8px 12px">Preview this one</button></div></div>';
+    }).join('');
+  }
+  function showReminder(key){
+    remShown = key; document.querySelectorAll('.remcard').forEach(function(c){ c.classList.toggle('shown', c.dataset.key === key); });
+    $('remSubj').textContent = 'Loading…';
+    api('team-preview-email&kind=r-' + key).then(function(d){ if (!d.ok) throw 0; $('remSubj').textContent = d.subject; $('remFrame').srcdoc = d.html; })
+      .catch(function(e){ if (e && e.message === 'pw') return; $('remSubj').textContent = 'Couldn’t load the preview.'; });
+  }
+  function loadReminders(){
+    if (REM) return;
+    api('team-reminders').then(function(d){ if (!d.ok) throw 0; REM = d.reminders; drawReminders(); showReminder(remShown); })
+      .catch(function(e){ if (e && e.message === 'pw') return; $('remMsg').textContent = 'Couldn’t load reminders. Refresh and try again.'; });
+  }
+  $('remList').addEventListener('input', function(e){ var k = e.target.dataset.r, c = e.target.closest('.remcard'); if (!k || !c || k === 'show') return;
+    var r = REM.filter(function(x){ return x.key === c.dataset.key; })[0]; r[k] = k === 'on' ? e.target.checked : e.target.value; });
+  $('remList').addEventListener('click', function(e){ var b = e.target.closest('[data-r="show"]'); if (b) showReminder(b.closest('.remcard').dataset.key); });
+  $('remSave').addEventListener('click', function(){
+    var btn = this; btn.disabled = true; $('remMsg').textContent = '';
+    api('team-reminders-save', { reminders: REM.map(function(r){ return { key:r.key, on:!!r.on, subject:r.subject, body:r.body }; }) }).then(function(d){
+      btn.disabled = false; if (!d.ok) throw 0; REM = d.reminders; drawReminders(); showReminder(remShown); $('remMsg').textContent = 'Saved. Reminders use this wording when they go out.';
+    }).catch(function(e){ btn.disabled = false; if (e && e.message === 'pw') return; $('remMsg').textContent = 'That didn’t save. Try again.'; });
+  });
+  $('remTestBtn').addEventListener('click', function(){
+    var to = $('remTest').value.trim(); if (!to){ $('remMsg').textContent = 'Add an email to send the test to.'; return; }
+    var btn = this; btn.disabled = true; $('remMsg').textContent = 'Sending…';
+    api('team-reminder-test', { key: remShown, to: to }).then(function(d){ btn.disabled = false; $('remMsg').textContent = d.ok ? 'Test sent to ' + to + ' (uses the saved wording).' : 'That didn’t send: ' + (d.error || 'try again'); })
+      .catch(function(e){ btn.disabled = false; if (e && e.message === 'pw') return; $('remMsg').textContent = 'That didn’t send. Try again.'; });
+  });
 
   setInterval(function(){ if (D && !document.hidden && $('modal').hidden && !$('tab-guests').hidden) api('team-list').then(function(d){ D = d; render(); }).catch(function(){}); }, 30000);
   if (pw) load();

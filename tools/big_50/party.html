@@ -385,6 +385,20 @@
   .status.no .tick{ background:#f3f3f3; }
   .soon{ background:#e6e6e6; color:#111; }
   .tabs .wrap{ grid-template-columns:repeat(3,1fr); }
+  .hrail{ display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-top:12px; padding-bottom:2px; }
+  .hrail::-webkit-scrollbar{ display:none; }
+  .hslide{ flex:0 0 86%; scroll-snap-align:start; overflow:hidden; align-content:start; }
+  @media (min-width:700px){ .hslide{ flex-basis:calc(50% - 6px); } }
+  .hpic{ display:block; width:calc(100% + 40px); max-width:none; aspect-ratio:4/3; object-fit:cover; margin:-20px -20px 10px; }
+  .hpic-blank{ background:#0b0b0b; color:#ff2e97; font-family:var(--serif); font-style:italic; font-size:54px; display:flex; align-items:center; justify-content:center; }
+  .hnav{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; }
+  .hbtn{ width:40px; height:40px; border:1px solid var(--ink); background:#fff; font-size:18px; cursor:pointer; }
+  .hdots{ display:flex; gap:8px; }
+  .hdots button{ width:9px; height:9px; border-radius:50%; border:0; padding:0; background:#cfcfcf; cursor:pointer; }
+  .hdots button.on{ background:#ff2e97; transform:scale(1.25); }
+  .dgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .drv h3{ font-size:24px; }
+  .drv .btn{ padding-left:6px; padding-right:6px; }
   .hotel{ display:grid; gap:6px; }
   .hotel h3{ font-family:var(--serif); font-weight:500; font-size:30px; line-height:1.15; }
   .hotel .sm{ font-size:15px; color:var(--muted); white-space:pre-line; }
@@ -687,22 +701,39 @@
     // Hotels + drivers
     var hs = p.hotels || [], ds = p.drivers || [];
     var mq = function(q){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); };
-    $('hotelList').innerHTML = (hs.length ? hs.map(function(h, i){
+    // hotels: one row you swipe/tap through; drivers: side by side
+    $('hotelList').innerHTML = (hs.length ? '<div class="hrail" id="hrail">' + hs.map(function(h, i){
       var where = h.name + ' ' + (h.address || '');
-      return '<div class="card blk hotel">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" style="display:block;width:calc(100% + 40px);max-width:none;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 16px">' : '') + '<div class="num">0' + (i + 1) + '</div><h3>' + esc(h.name) + '</h3>' + (h.note ? '<div class="sm">' + esc(h.note) + '</div>' : '') +
+      return '<div class="card hotel hslide">' + (h.photo ? '<img class="hpic" src="' + esc(h.photo) + '" alt="">' : '<div class="hpic hpic-blank">0' + (i + 1) + '</div>') +
+        '<div class="num">0' + (i + 1) + ' of 0' + hs.length + '</div><h3>' + esc(h.name) + '</h3>' + (h.note ? '<div class="sm">' + esc(h.note) + '</div>' : '') +
         (h.address ? '<a class="sm" style="color:#e8007d;text-decoration:none" href="' + esc(mq(where)) + '" target="_blank" rel="noopener">' + esc(h.address) + '</a>' : '') +
         (h.code ? '<span class="code">' + esc(h.code) + '</span>' : '') +
         '<div class="actions" style="grid-template-columns:' + ((h.url || h.phone) ? '1fr 1fr' : '1fr') + '">' +
           '<a class="btn solid" href="' + esc(mq(where)) + '" target="_blank" rel="noopener">' + PIN + '&nbsp; Directions</a>' +
           (h.url ? '<a class="btn" href="' + esc(h.url) + '" target="_blank" rel="noopener">Book a room</a>' : h.phone ? '<a class="btn" href="tel:' + esc(h.phone.replace(/[^\d+]/g, '')) + '">Call</a>' : '') + '</div></div>';
-    }).join('') : '<div class="chat-closed">Jennifer’s hotel picks are coming soon.</div>') +
-    (ds.length ? '<div class="booth-hero" style="margin-top:22px"><h2>Need a driver?</h2><p>Jennifer’s go-to drivers. Save their contact so you have it on the night.</p></div>' + ds.map(function(d, i){
+    }).join('') + '</div>' +
+      (hs.length > 1 ? '<div class="hnav"><button type="button" class="hbtn" data-hgo="-1" aria-label="Previous hotel">←</button><div class="hdots" id="hdots">' +
+        hs.map(function(h, i){ return '<button type="button" data-hdot="' + i + '" aria-label="' + esc(h.name) + '"' + (i ? '' : ' class="on"') + '></button>'; }).join('') +
+        '</div><button type="button" class="hbtn" data-hgo="1" aria-label="Next hotel">→</button></div>' : '')
+      : '<div class="chat-closed">Jennifer’s hotel picks are coming soon.</div>') +
+    (ds.length ? '<div class="booth-hero" style="margin-top:22px"><h2>Need a driver?</h2><p>Jennifer’s go-to drivers. Save their contact so you have it on the night.</p></div><div class="dgrid">' + ds.map(function(d, i){
       var tel = String(d.phone).replace(/[^\d+]/g, '');
-      return '<div class="card blk hotel"><h3>' + esc(d.name) + (d.label ? ': <i style="color:#e8007d">' + esc(d.label) + '</i>' : '') + '</h3>' +
-        '<div class="sm">Jennifer Schumacher recommendation · ' + esc(d.phone) + '</div>' +
-        '<div class="actions" style="grid-template-columns:1.4fr 1fr 1fr"><a class="btn solid" style="white-space:nowrap;background:#ff2e97;border-color:#ff2e97;color:#0b0b0b" href="' + API + '?action=vcard&d=' + i + '">Save contact</a>' +
-        '<a class="btn" href="tel:' + esc(tel) + '">Call</a><a class="btn" href="sms:' + esc(tel) + '">Text</a></div></div>';
-    }).join('') : '');
+      return '<div class="card hotel drv"><h3>' + esc(d.name) + (d.label ? ':<br><i style="color:#e8007d">' + esc(d.label) + '</i>' : '') + '</h3>' +
+        '<div class="sm">Jennifer Schumacher recommendation<br>' + esc(d.phone) + '</div>' +
+        '<a class="btn solid" style="margin-top:10px;white-space:nowrap;background:#ff2e97;border-color:#ff2e97;color:#0b0b0b" href="' + API + '?action=vcard&d=' + i + '">Save contact</a>' +
+        '<div class="actions" style="grid-template-columns:1fr 1fr;margin-top:6px"><a class="btn" href="tel:' + esc(tel) + '">Call</a><a class="btn" href="sms:' + esc(tel) + '">Text</a></div></div>';
+    }).join('') + '</div>' : '');
+    (function(){
+      var rail = $('hrail'); if (!rail || !$('hdots')) return;
+      var dots = $('hdots').children;
+      function at(){ var w = rail.firstChild.getBoundingClientRect().width + 12; return Math.round(rail.scrollLeft / w); }
+      function go(i){ var w = rail.firstChild.getBoundingClientRect().width + 12; i = Math.max(0, Math.min(dots.length - 1, i)); rail.scrollTo({ left: i * w, behavior: 'smooth' }); }
+      rail.addEventListener('scroll', function(){ var i = at(); for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : ''; }, { passive: true });
+      $('hotelList').addEventListener('click', function(e){
+        var g = e.target.closest('[data-hgo]'), d = e.target.closest('[data-hdot]');
+        if (g) go(at() + (+g.dataset.hgo)); else if (d) go(+d.dataset.hdot);
+      });
+    })();
 
     // Details + gift
     var giftBits = (p.details ? '<div class="lbl">The party</div><div class="sm" style="font-size:16px;color:var(--ink)">' + esc(p.details) + '</div>' : '') +

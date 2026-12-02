@@ -67,7 +67,6 @@ function stayBlock(p: Party, sans: string, serif: string) {
   const head = (t: string, sub: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 14px"><tr><td style="background:#0b0b0b;padding:18px 22px;border-left:4px solid #ff2e97">
       <div style="font:500 24px ${serif};color:#ffffff">${t}</div><div style="font:13px/1.5 ${sans};color:#b9b9b9;margin-top:2px">${sub}</div></td></tr></table>`;
   const btn = (href: string, label: string, hot = false) => `<td style="padding:0 8px 0 0"><a href="${esc(href)}" style="display:inline-block;padding:10px 16px;font:600 12px ${sans};letter-spacing:.12em;text-transform:uppercase;text-decoration:none;${hot ? "background:#ff2e97;color:#0b0b0b;border:1px solid #ff2e97" : "background:#111111;color:#ffffff;border:1px solid #111111"}">${label}</a></td>`;
-  const card = (inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border:1px solid #ececec;background:#ffffff"><tr><td style="padding:18px 20px">${inner}</td></tr></table>`;
   let html = "", text = "";
   if (hs.length) {
     // two hotels per row, photo on top (Jennifer uploads one per hotel; a black tile until she does)
@@ -93,12 +92,19 @@ function stayBlock(p: Party, sans: string, serif: string) {
     text += "\n\nJennifer's hotel picks:\n" + hs.map((h) => `- ${h.name}${h.note ? " (" + h.note + ")" : ""}${h.address ? ", " + h.address : ""}`).join("\n");
   }
   if (ds.length) {
-    html += head("Need a driver?", "Jennifer's go-to drivers. Save their contact so you have it on the night.") + ds.map((d, i) => {
+    const dcell = (d: any, i: number) => {
       const tel = String(d.phone).replace(/[^\d+]/g, "");
-      return card(`<div style="font:500 22px/1.2 ${serif};color:#111111">${esc(d.name)}${d.label ? `: <i style="color:#e8007d">${esc(d.label)}</i>` : ""}</div>
-        <div style="font:13px ${sans};color:#8a8a8a;margin-top:2px">Jennifer Schumacher recommendation &middot; ${esc(d.phone)}</div>
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>${btn(`${FN}?action=vcard&d=${i}`, "Save contact", true)}${btn("tel:" + tel, "Call")}${btn("sms:" + tel, "Text")}</tr></table>`);
-    }).join("");
+      return `<td width="50%" valign="top" style="padding:${i % 2 ? "0 0 12px 6px" : "0 6px 12px 0"}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ececec;background:#ffffff"><tr><td style="padding:16px 14px">
+        <div style="font:500 21px/1.2 ${serif};color:#111111">${esc(d.name)}${d.label ? `: <i style="color:#e8007d">${esc(d.label)}</i>` : ""}</div>
+        <div style="font:12px/1.5 ${sans};color:#8a8a8a;margin-top:3px">Jennifer Schumacher recommendation<br>${esc(d.phone)}</div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>${btn(`${FN}?action=vcard&d=${i}`, "Save contact", true)}</tr></table>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr>${btn("tel:" + tel, "Call")}${btn("sms:" + tel, "Text")}</tr></table>
+      </td></tr></table></td>`;
+    };
+    let rows = "";
+    for (let i = 0; i < ds.length; i += 2) rows += `<tr>${dcell(ds[i], i)}${ds[i + 1] ? dcell(ds[i + 1], i + 1) : `<td width="50%" style="padding:0 0 12px 6px"></td>`}</tr>`;
+    html += head("Need a driver?", "Jennifer's go-to drivers. Save their contact so you have it on the night.") +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
     text += "\n\nNeed a driver?\n" + ds.map((d) => `- ${d.name} (${d.label || "driver"}): ${d.phone}`).join("\n");
   }
   return { html, text };
@@ -150,8 +156,8 @@ function confirmEmail(p: Party, g: Target) {
   if (g.attending) return render(p, g, {
     subject: "You're on the list for " + p.title + " 🥂",
     heading: "You're on the list, {first_name}!",
-    body: "I look forward to celebrating with you!!!\n\nYour party page has all the details, Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
-    button: "Open my party page", stay: true,
+    body: "I look forward to celebrating with you!!!\n\nYour party app has all the details, Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
+    button: "Open Jennifer's party app", stay: true,
   });
   return render(p, g, {
     subject: "Thanks for letting me know",
@@ -159,6 +165,13 @@ function confirmEmail(p: Party, g: Target) {
     body: "Thank you for letting me know. If your plans change, you can update your RSVP anytime from your party page.",
     button: "Change my RSVP", details: false,
   });
+}
+function reminderEmail(r: any) {
+  return (p: Party, g: Target) => render(p, g, { subject: r.subject, heading: "", body: r.body, button: "Open Jennifer's party app", details: true, stay: true });
+}
+async function reminders(): Promise<any[]> {
+  const [row] = await sql`select reminders from big_50.settings where id = 1`;
+  return (row.reminders || []) as any[];
 }
 function linkEmail(p: Party, g: Target) {
   return render(p, g, {
@@ -379,6 +392,22 @@ Deno.serve(async (req) => {
       return json(row.r, row.r.ok ? 200 : (["slow", "empty", "emoji"].includes(row.r.error) ? 400 : 403));
     }
 
+    // ---------- scheduled reminders (pg_cron calls this every 5 minutes near the party) ----------
+    if (req.method === "POST" && action === "cron-reminders") {
+      const [ok] = await sql`select big_50.cron_secret_ok(${req.headers.get("x-cron-secret") || ""}) as ok`;
+      if (!ok.ok) return json({ ok: false }, 401);
+      const [due] = await sql`select big_50.reminders_due(25) as d`;
+      const list = (due.d || []) as { key: string; id: string }[];
+      const rs = await reminders();
+      let sent = 0;
+      for (const it of list) {
+        const r = rs.find((x) => x.key === it.key); if (!r) continue;
+        const res = await deliver(it.id, "reminder-" + it.key, "auto", reminderEmail(r));
+        if (res.ok) sent++;
+      }
+      return json({ ok: true, due: list.length, sent });
+    }
+
     // ---------- Jennifer's team (its own password, separate from Vision Board) ----------
     if (action.startsWith("team")) {
       const pw = req.headers.get("x-team-password") || "";
@@ -464,7 +493,7 @@ Deno.serve(async (req) => {
       if (action === "team-email" && req.method === "POST") {
         const subject = clean(b.subject, 200), body = String(b.body ?? "").slice(0, 6000);
         if (!subject || !body.trim()) return json({ ok: false, error: "empty" }, 400);
-        const build = (p: Party, g: Target) => render(p, g, { subject, heading: "", body, button: bool(b.button) ? "Open my party page" : undefined, details: bool(b.details) });
+        const build = (p: Party, g: Target) => render(p, g, { subject, heading: "", body, button: bool(b.button) ? "Open Jennifer's party app" : undefined, details: bool(b.details) });
         if (b.test_to) {
           if (!EMAIL.test(clean(b.test_to))) return json({ ok: false, error: "email" }, 400);
           const [row] = await sql`select id from big_50.rsvps where is_test limit 1`;
@@ -476,11 +505,34 @@ Deno.serve(async (req) => {
         return json({ ok: true, results });
       }
       // preview the automatic emails guests get (attending / can't make it), with a sample guest; nothing is sent
+      if (action === "team-reminders" && req.method === "GET") {
+        const [row] = await sql`select big_50.team_reminders() as r`;
+        return json({ ok: true, ...row.r });
+      }
+      if (action === "team-reminders-save" && req.method === "POST") {
+        const list = (Array.isArray(b.reminders) ? b.reminders : []).slice(0, 4).map((r: any) => ({ key: clean(r?.key, 10), on: bool(r?.on), subject: clean(r?.subject, 200), body: String(r?.body ?? "").slice(0, 4000) }));
+        const [row] = await sql`select big_50.team_reminders_save(${sql.json(list)}) as r`;
+        return json({ ok: true, ...row.r });
+      }
+      if (action === "team-reminder-test" && req.method === "POST") {
+        if (!EMAIL.test(clean(b.to))) return json({ ok: false, error: "email" }, 400);
+        const r = (await reminders()).find((x) => x.key === clean(b.key, 10));
+        if (!r) return json({ ok: false }, 404);
+        const [row] = await sql`select id from big_50.rsvps where is_test limit 1`;
+        return json(await deliver(row.id, "custom", "team", reminderEmail(r), clean(b.to)));
+      }
       if (action === "team-preview-email") {
         const p = await party();
         const yes = url.searchParams.get("kind") !== "no";
         const g: Target = { id: "00000000-0000-0000-0000-000000000000", first_name: "Taylor", last_name: "Guest", email: "", attending: yes, plus_one: yes, plus_one_name: yes ? "Jordan Guest" : "" };
-        const m = confirmEmail(p, g);
+        const kind = url.searchParams.get("kind") || "yes";
+        let m;
+        if (kind.startsWith("r-")) {
+          const r = (await reminders()).find((x) => x.key === kind.slice(2));
+          if (!r) return json({ ok: false }, 404);
+          g.attending = true; g.plus_one = true; g.plus_one_name = "Jordan Guest";
+          m = reminderEmail(r)(p, g);
+        } else m = confirmEmail(p, g);
         return json({ ok: true, subject: m.subject, html: m.html });
       }
       if (action === "team-photos") {
