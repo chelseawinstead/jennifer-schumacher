@@ -85,6 +85,23 @@
   .count span{ display:block; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#9a9a9a; margin-top:6px; }
   .count .today{ font-family:var(--serif); font-size:38px; }
 
+  /* countdown as a full-width banner at the very top */
+  body > .count.topbar{ position:sticky; top:0; z-index:50; left:auto; bottom:auto; display:flex; align-items:center; justify-content:center; gap:28px; width:100%; min-width:0; max-width:none; margin:0; padding:12px 20px; border-top:0; border-bottom:3px solid var(--pink); box-shadow:none; }
+  body > .count.topbar .kick{ margin:0; font-size:11px; }
+  body > .count.topbar .units{ display:flex; gap:22px; }
+  body > .count.topbar .units > div{ display:flex; align-items:baseline; gap:7px; }
+  body > .count.topbar b{ font-size:30px; }
+  body > .count.topbar span{ margin:0; font-size:10px; }
+  body > .count.topbar .today{ font-size:24px; }
+  @media (max-width:600px){
+    body > .count.topbar{ gap:14px; padding:10px 12px; }
+    body > .count.topbar .kick{ display:none; }
+    body > .count.topbar .units{ gap:14px; }
+    body > .count.topbar .units > div{ gap:4px; }
+    body > .count.topbar b{ font-size:24px; }
+    body > .count.topbar span{ font-size:9px; letter-spacing:.12em; }
+  }
+
   .back{ display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; border:1px solid var(--line); border-left:3px solid var(--pink); background:var(--pink-soft); padding:12px 14px 12px 16px; margin-bottom:26px; font-size:15px; max-width:480px; }
   .back a{ font-size:12px; letter-spacing:.16em; text-transform:uppercase; text-decoration:none; border:1px solid var(--ink); padding:9px 12px; }
 
@@ -446,10 +463,10 @@
     return true;
   }
   if (tick()) setInterval(tick, 1000);
-  // the countdown sits under the buttons (keeps Jennifer's photo clear)
+  // the countdown is a full-width black banner across the top of the page
   (function(){
     var mq = matchMedia('(max-width:900px)'), card = $('count'), photo = document.querySelector('.hero-photo'), copy = document.querySelector('.hero-copy');
-    function place(){ copy.appendChild(card); }
+    function place(){ var h = document.querySelector('.hero'); card.classList.add('topbar'); h.parentNode.insertBefore(card, h); }
     place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
   })();
 
@@ -573,6 +590,12 @@
       $('rsvpTitle').textContent = 'RSVPs are closed';
       $('rsvpSub').textContent = 'Text Jennifer if you have a question about the party.';
       $('choice').hidden = true; $('form').hidden = true;
+    }
+    // preview of the "You're on the list!" screen for Jennifer and Chelsea: /big-50?preview=yes (nothing is saved)
+    if (new URLSearchParams(location.search).get('preview') === 'yes'){
+      answer = true; showDone('preview', false, '');
+      $('doneBtn').href = '/big-50/party'; $('back').hidden = true;
+      setTimeout(function(){ $('rsvp').scrollIntoView({ behavior:'smooth' }); }, 300);
     }
   }).catch(function(){});
 
