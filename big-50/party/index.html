@@ -440,6 +440,20 @@
   .combo > div:empty{ display:none; }
   .combo > div + div:not(:empty){ border-top:1px solid var(--line); margin-top:18px; padding-top:18px; }
   .combo #venuePic + div{ border-top:0 !important; margin-top:0 !important; padding-top:0 !important; }
+  .trio{ display:grid; gap:18px; }
+  .trio > div + div{ border-top:1px solid var(--line); padding-top:18px; }
+  .trio > div{ display:flex; flex-direction:column; }
+  .trio .actions{ margin-top:auto !important; padding-top:16px; }
+  #dressCard .big{ font-size:22px; }
+  @media (min-width:760px){
+    .trio{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
+    .trio > div{ padding:0 22px; }
+    .trio > div:first-child{ padding-left:0; }
+    .trio > div:last-child{ padding-right:0; }
+    .trio > div + div{ border-top:0; padding-top:0; border-left:1px solid var(--line); }
+    .trio .big{ font-size:22px; }
+    .trio .btn{ white-space:nowrap; }
+  }
   .combo .about{ font-size:17px; line-height:1.6; color:var(--ink); }
   .gifts{ text-align:center; padding:30px 22px; }
   .gifts .gico{ font-size:40px; line-height:1; }
@@ -500,8 +514,7 @@
   <main class="wrap">
     <section id="tab-party">
       <div class="card" id="rsvpCard"></div>
-      <div class="card blk combo" id="infoCard"><div id="venuePic"></div><div id="aboutBlk"></div><div id="whenCard"></div><div id="whereCard"></div></div>
-      <div class="card blk" id="dressCard"></div>
+      <div class="card blk combo" id="infoCard"><div id="venuePic"></div><div id="aboutBlk"></div><div class="trio"><div id="whenCard"></div><div id="whereCard"></div><div id="dressCard"></div></div></div>
 
     </section>
 
