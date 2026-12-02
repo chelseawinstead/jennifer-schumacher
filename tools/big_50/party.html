@@ -205,7 +205,7 @@
   .post-body{ margin-top:10px; font-size:15px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
   .post-body a{ color:var(--navy); }
   body.local [data-tab="crew"], body.local [data-tab="chat"], body.local #meBtn{ display:none !important; }
-  body.local .tabs .wrap{ grid-template-columns:repeat(2,1fr); }
+  body.local .tabs .wrap{ grid-template-columns:1fr 1.3fr .8fr; }
   .host-row{ background:#f0f0f0; border-left:4px solid #a8a8a8; padding:0 12px; }
   .host-row + .host-row{ border-top:1px solid #ead9b8; }
   .host-pair{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
@@ -389,7 +389,7 @@
   .status .tick{ background:#ececec; }
   .status.no .tick{ background:#f3f3f3; }
   .soon{ background:#e6e6e6; color:#111; }
-  .tabs .wrap{ grid-template-columns:repeat(3,1fr); }
+  .tabs .wrap{ grid-template-columns:1fr 1.25fr .8fr 1.15fr; }
   .hrail{ display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-top:12px; padding-bottom:2px; }
   .hrail::-webkit-scrollbar{ display:none; }
   .hslide{ flex:0 0 86%; scroll-snap-align:start; overflow:hidden; align-content:start; }
@@ -437,6 +437,19 @@
   .blk .sm{ font-size:15px; color:var(--muted); margin-top:2px; white-space:pre-line; }
   .blk .actions{ margin-top:16px; }
   .soon{ display:inline-block; font-size:12px; letter-spacing:.06em; padding:4px 10px; border-radius:999px; background:var(--cream); color:var(--navy); margin-top:8px; }
+  .combo > div:empty{ display:none; }
+  .combo > div + div:not(:empty){ border-top:1px solid var(--line); margin-top:18px; padding-top:18px; }
+  .combo #venuePic + div{ border-top:0 !important; margin-top:0 !important; padding-top:0 !important; }
+  .combo .about{ font-size:17px; line-height:1.6; color:var(--ink); }
+  .gifts{ text-align:center; padding:30px 22px; }
+  .gifts .gico{ font-size:40px; line-height:1; }
+  .gifts h2{ font-family:var(--serif); font-weight:400; font-size:32px; margin:10px 0 8px; }
+  .gifts .gnote{ font-size:16px; line-height:1.65; color:var(--muted); max-width:460px; margin:0 auto; white-space:pre-line; }
+  .donate{ display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:20px; min-height:56px; padding:0 30px; background:#ff2e97; color:#0b0b0b; text-decoration:none; font-weight:600; font-size:15px; letter-spacing:.12em; text-transform:uppercase; border-radius:999px; box-shadow:0 6px 22px rgba(255,46,151,.45); transition:transform .15s; }
+  .donate:hover{ transform:translateY(-2px) scale(1.02); }
+  .donate:active{ transform:scale(.98); }
+  .clinks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .clinks a{ display:inline-block; padding:9px 14px; border:1px solid var(--navy); color:var(--navy); text-decoration:none; font-size:13px; letter-spacing:.06em; }
   .gift-link{ display:inline-flex; margin-top:12px; color:var(--navy); text-decoration:none; border-bottom:1px solid var(--gold); padding-bottom:2px; font-size:14px; letter-spacing:.04em; }
   .choice{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
   .choice button{ min-height:52px; border:1px solid var(--navy); background:var(--paper); color:var(--navy); font-size:15px; }
@@ -480,18 +493,22 @@
   <nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist">
     <button role="tab" data-tab="party" aria-selected="true">The Party</button>
     <button role="tab" data-tab="hotels" aria-selected="false">Hotels &amp; Rides</button>
+    <button role="tab" data-tab="gifts" aria-selected="false">Gifts</button>
     <button role="tab" data-tab="chat" aria-selected="false">Photo Booth<span class="tab-badge" id="chatBadge" hidden></span></button>
   </div></nav>
 
   <main class="wrap">
     <section id="tab-party">
       <div class="card" id="rsvpCard"></div>
-      <div class="card blk" id="whenCard"></div>
-      <div class="card blk" id="whereCard"></div>
+      <div class="card blk combo" id="infoCard"><div id="venuePic"></div><div id="aboutBlk"></div><div id="whenCard"></div><div id="whereCard"></div></div>
       <div class="card blk" id="dressCard"></div>
-      <div class="card blk" id="giftCard"></div>
+
     </section>
 
+    <section id="tab-gifts" hidden>
+      <div class="card blk gifts" id="giftCard"></div>
+      <div class="card blk" id="charityCard" hidden></div>
+    </section>
     <section id="tab-hotels" hidden>
       <div class="booth-hero"><h2>Jennifer's hotel picks</h2><p>Staying the night? These are her favorites near the venue.</p></div>
       <div id="hotelList"></div>
@@ -713,7 +730,9 @@
 
     // Where
     var hasLoc = p.location_name || p.location_address;
-    $('whereCard').innerHTML = (hasLoc ? '<img src="/big-50/venue.jpg" alt="" style="display:block;width:calc(100% + 40px);margin:-20px -20px 16px;aspect-ratio:16/10;object-fit:cover">' : '') + '<div class="lbl">Where</div>' + (hasLoc
+    $('venuePic').innerHTML = hasLoc ? '<img src="/big-50/venue.jpg" alt="" style="display:block;width:calc(100% + 40px);margin:-20px -20px 18px;aspect-ratio:16/10;object-fit:cover">' : '';
+    $('aboutBlk').innerHTML = p.details ? '<div class="lbl">The party</div><div class="about">' + esc(p.details) + '</div>' : '';
+    $('whereCard').innerHTML = '<div class="lbl">Where</div>' + (hasLoc
       ? '<div class="big">' + esc(p.location_name || p.location_address) + '</div>' + (p.location_name && p.location_address ? '<div class="sm">' + esc(p.location_address) + '</div>' : '') +
         (p.location_note ? '<div class="sm" style="margin-top:8px">' + esc(p.location_note) + '</div>' : '') +
         (p.location_address ? '<div class="actions" style="grid-template-columns:1fr"><button class="btn solid" type="button" id="mapBtn">' + PIN + '&nbsp; Get directions</button></div>' : '')
@@ -762,11 +781,18 @@
       });
     })();
 
-    // Details + gift
-    var giftBits = (p.details ? '<div class="lbl">The party</div><div class="sm" style="font-size:16px;color:var(--ink)">' + esc(p.details) + '</div>' : '') +
-      (p.gift_note || p.charity_url ? '<div class="lbl" style="margin-top:' + (p.details ? '18px' : '0') + '">Gifts</div>' + (p.gift_note ? '<div class="sm">' + esc(p.gift_note) + '</div>' : '') +
-        (p.charity_url ? '<a class="gift-link" href="' + esc(p.charity_url) + '" target="_blank" rel="noopener">' + esc(p.charity_label || 'Donate') + ' \u2192</a>' : '') : '');
-    $('giftCard').innerHTML = giftBits; $('giftCard').hidden = !giftBits;
+    // Gifts tab
+    var cname = (p.charity_label || '').replace(/^donate( to)?\s*/i, '') || 'the charity';
+    $('giftCard').innerHTML = '<div class="gico">\ud83c\udf81</div><h2>Gifts</h2>' +
+      '<div class="gnote">' + esc(p.gift_note || 'Your presence is the greatest gift!') + '</div>' +
+      (p.charity_url ? '<a class="donate" href="' + esc(p.charity_url) + '" target="_blank" rel="noopener">\u2665 ' + esc(p.charity_label || 'Donate') + '</a>' : '');
+    var links = (p.charity_links || []).filter(function(l){ return l && l.url; });
+    $('charityCard').innerHTML = '<div class="lbl">About ' + esc(cname) + '</div>' +
+      (p.charity_about ? '<div class="sm" style="font-size:16px;line-height:1.65;color:var(--ink)">' + esc(p.charity_about) + '</div>' : '') +
+      (links.length ? '<div class="clinks">' + links.map(function(l){
+        var name = l.label || l.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/.*$/, '');
+        return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(name) + ' \u2197</a>'; }).join('') + '</div>' : '');
+    $('charityCard').hidden = !(p.charity_about || links.length);
 
     // Photo Booth availability
     var inBooth = !me.public && me.attending;
@@ -1253,7 +1279,7 @@
   function showTab(t){
     var inBooth = data && data.me && data.me.attending;
     document.querySelectorAll('.tabs [role=tab]').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
-    ['party','hotels','chat'].forEach(function(k){ $('tab-' + k).hidden = k !== t; });
+    ['party','hotels','gifts','chat'].forEach(function(k){ $('tab-' + k).hidden = k !== t; });
     if (t === 'chat' && inBooth) chatOpened(); else chatTab = false;
     try { history.replaceState(null, '', location.pathname + location.search + '#' + t); } catch(e){}
     var top = document.querySelector('.tabs').offsetTop; if (window.scrollY > top) window.scrollTo({ top: top });
@@ -1267,7 +1293,7 @@
   // ---- start ----
   R = new URLSearchParams(location.search).get('r') || stored();
   if (R && !new URLSearchParams(location.search).get('r')){ try { history.replaceState(null, '', location.pathname + '?r=' + encodeURIComponent(R) + location.hash); } catch(e){} }
-  load().then(function(){ var h = location.hash.slice(1); if (h === 'chat' || h === 'hotels') showTab(h); });
+  load().then(function(){ var h = location.hash.slice(1); if (h === 'chat' || h === 'hotels' || h === 'gifts') showTab(h); });
 })();
 </script>
 </body>

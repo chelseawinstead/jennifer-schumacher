@@ -248,11 +248,19 @@
         <fieldset>
           <legend>Invitation wording</legend>
           <label class="f">About the party<textarea id="sDetails"></textarea></label>
+        </fieldset>
+        <fieldset>
+          <legend>Gifts</legend>
+          <p class="help" style="margin:0">Shown on the Gifts tab of the party app.</p>
           <label class="f">Gift note<textarea id="sGift"></textarea></label>
           <div class="two">
-            <label class="f">Charity donation link<input id="sCharity" placeholder="Paste the unique link"></label>
-            <label class="f">Button wording<input id="sCharityLabel"></label>
+            <label class="f">Donation link (the pink button)<input id="sCharity" placeholder="Paste the unique link"></label>
+            <label class="f">Button wording<input id="sCharityLabel" placeholder="Donate to Ryan House"></label>
           </div>
+          <label class="f">About the charity<textarea id="sCharityAbout" style="min-height:120px" placeholder="A few lines on what the foundation does and why it matters to Jennifer"></textarea></label>
+          <div><b style="font-size:13px">Their links</b> <span class="help">Website, Instagram, Facebook and so on (up to 6)</span></div>
+          <div id="cLinks" style="display:grid;gap:8px"></div>
+          <div><button class="ghost" type="button" id="addCLink">+ Add a link</button></div>
         </fieldset>
         <fieldset>
           <legend>Settings</legend>
@@ -613,10 +621,26 @@
     $('sCharity').value = p.charity_url; $('sCharityLabel').value = p.charity_label; $('sClosed').checked = !!p.rsvp_closed; $('sCap').value = D.capacity || 300;
     $('sCloses').value = new Date(p.app_closes_at).toLocaleDateString('en-CA', { timeZone:'America/Phoenix' });
     $('sDress').value = p.dress_code || '';
+    $('sCharityAbout').value = p.charity_about || ''; cLinks = (p.charity_links || []).map(function(l){ return Object.assign({}, l); }); drawCLinks();
     hotels = (p.hotels || []).map(function(h){ return Object.assign({}, h); }); drawHotels();
     drivers = (p.drivers || []).map(function(d){ return Object.assign({}, d); }); drawDrivers();
     gallery = (p.gallery || []).slice(0, 6); while (gallery.length < 6) gallery.push(null); drawGallery();
   }
+
+  // charity links editor
+  var cLinks = [];
+  function drawCLinks(){
+    $('cLinks').innerHTML = cLinks.map(function(l, i){
+      return '<div class="three" data-i="' + i + '" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;align-items:end">' +
+        '<label class="f">Name<input data-k="label" value="' + esc(l.label || '') + '" placeholder="Website"></label>' +
+        '<label class="f">Link<input data-k="url" value="' + esc(l.url || '') + '" placeholder="https://"></label>' +
+        '<button class="danger" type="button" data-rm style="padding:9px 12px">Remove</button></div>';
+    }).join('');
+    $('addCLink').hidden = cLinks.length >= 6;
+  }
+  $('cLinks').addEventListener('input', function(e){ var k = e.target.dataset.k; if (k) cLinks[+e.target.closest('[data-i]').dataset.i][k] = e.target.value; });
+  $('cLinks').addEventListener('click', function(e){ if (e.target.closest('[data-rm]')) { cLinks.splice(+e.target.closest('[data-i]').dataset.i, 1); drawCLinks(); } });
+  $('addCLink').addEventListener('click', function(){ cLinks.push({ label:'', url:'' }); drawCLinks(); });
 
   // hotel picks editor
   var hotels = [];
@@ -708,7 +732,7 @@
     var closes = $('sCloses').value ? $('sCloses').value + 'T23:59:00-07:00' : null;
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
-      charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, rsvp_closed:$('sClosed').checked, capacity:$('sCap').value, app_closes_at:closes,
+      charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, charity_about:$('sCharityAbout').value, charity_links: cLinks.filter(function(l){ return (l.url || '').trim(); }), rsvp_closed:$('sClosed').checked, capacity:$('sCap').value, app_closes_at:closes,
       dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }) })
     .then(function(d){
       btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = 'That didn’t save. Try again.'; return; }

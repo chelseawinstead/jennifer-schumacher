@@ -441,7 +441,7 @@ Deno.serve(async (req) => {
       }
       if (action === "team-settings" && req.method === "POST") {
         const p: Record<string, unknown> = {};
-        for (const k of ["title", "date_label", "time_label", "location_name", "location_address", "location_note", "details", "gift_note", "charity_url", "charity_label", "dress_code"])
+        for (const k of ["title", "date_label", "time_label", "location_name", "location_address", "location_note", "details", "gift_note", "charity_url", "charity_label", "dress_code", "charity_about"])
           if (k in b) p[k] = String(b[k] ?? "").trim();
         if (p.charity_url && !/^https?:\/\//i.test(String(p.charity_url))) p.charity_url = "https://" + p.charity_url;
         if (Array.isArray(b.hotels)) {
@@ -455,6 +455,12 @@ Deno.serve(async (req) => {
             if (row.name) out.push(row);
           }
           p.hotels = out;
+        }
+        if (Array.isArray(b.charity_links)) {
+          p.charity_links = b.charity_links.slice(0, 6).map((l: any) => {
+            let url = clean(l?.url, 500); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+            return { label: clean(l?.label, 60), url };
+          }).filter((l: any) => l.url);
         }
         if (Array.isArray(b.drivers)) {
           p.drivers = b.drivers.slice(0, 6).map((d: any) => ({ name: clean(d?.name, 80), label: clean(d?.label, 80), phone: clean(d?.phone, 40) }))
@@ -514,7 +520,7 @@ Deno.serve(async (req) => {
         const build = (p: Party, g: Target) => render(p, g, { subject, heading: "", body, button: bool(b.button) ? "Open Jennifer's party app" : undefined, details: bool(b.details) });
         if (b.test_to) {
           if (!EMAIL.test(clean(b.test_to))) return json({ ok: false, error: "email" }, 400);
-          const [row] = await sql`select id from big_50.rsvps where is_test limit 1`;
+          const [row] = await sql`select id from big_50.rsvps where is_test and removed_at is null order by created_at limit 1`;
           return json(await deliver(row.id, "custom", "team", build, clean(b.test_to)));
         }
         const ids = (Array.isArray(b.ids) ? b.ids : []).map((x: unknown) => clean(x, 40)).filter((x: string) => UUID.test(x)).slice(0, 8);
@@ -536,7 +542,7 @@ Deno.serve(async (req) => {
         if (!EMAIL.test(clean(b.to))) return json({ ok: false, error: "email" }, 400);
         const r = (await reminders()).find((x) => x.key === clean(b.key, 10));
         if (!r) return json({ ok: false }, 404);
-        const [row] = await sql`select id from big_50.rsvps where is_test limit 1`;
+        const [row] = await sql`select id from big_50.rsvps where is_test and removed_at is null order by created_at limit 1`;
         return json(await deliver(row.id, "custom", "team", reminderEmail(r), clean(b.to)));
       }
       if (action === "team-preview-email") {
