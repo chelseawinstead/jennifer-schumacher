@@ -338,7 +338,11 @@
   .sheet-head h2{ font-size:28px; }
   .x{ background:none; border:0; font-size:15px; color:var(--muted); padding:8px; }
   .photo-row{ display:flex; align-items:center; gap:16px; margin-bottom:18px; }
-  .me-photo{ margin:18px 0 0; padding-top:16px; border-top:1px solid var(--line); }
+  .cover .wrap{ position:relative; }
+  .me-btn{ position:absolute; top:6px; right:8px; padding:0; border:0; background:none; cursor:pointer; }
+  .me-btn .av{ width:48px; height:48px; font-size:19px; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--pink); }
+  .me-plus{ position:absolute; right:-2px; bottom:-2px; width:22px; height:22px; border-radius:50%; background:var(--pink); color:#0b0b0b; font-style:normal; font-weight:600; font-size:16px; line-height:22px; text-align:center; box-shadow:0 0 0 2px #fff; }
+  .me-plus[hidden]{ display:none; }
   .photo-row .av{ width:84px; height:84px; font-size:30px; }
   .photo-row .btns{ display:grid; gap:8px; }
   .lnk{ background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; font-size:14px; text-align:left; }
@@ -466,6 +470,7 @@
 <div id="app" hidden>
   <div id="testBar" hidden style="background:#c9c9c9;color:#111;text-align:center;font-size:13px;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px">Test account. Your posts only show to other test accounts, never to real guests.</div>
   <header class="cover"><div class="wrap">
+    <button class="me-btn" id="meBtn" type="button" aria-label="My photo" hidden><span class="av" id="meAv"></span><i class="me-plus" id="mePlus">+</i></button>
     <div class="brand" id="hi">YOU'RE INVITED</div>
     <h1 id="appTitle">Jennifer's <em>Big 5-0</em></h1>
     <div class="when" id="appWhen"></div>
@@ -544,6 +549,13 @@
   <footer>With gratitude, Jennifer</footer>
 </div>
 
+<!-- my photo (top-right avatar) -->
+<div class="sheet-wrap" id="meSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+    <div class="sheet-head"><h2 id="meTitle">My photo</h2><button class="x" type="button" id="meClose">Close</button></div>
+    <div id="meBody"></div>
+  </div>
+</div>
 <!-- change my RSVP -->
 <div class="sheet-wrap" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -677,11 +689,14 @@
         (me.attending ? 'You\u2019re on the list' + plus : 'You said you can\u2019t make it') + '</b><span>' +
         (me.attending ? 'Jennifer looks forward to celebrating with you!' : 'If plans change, Jennifer would love to see you.') + '</span></div></div>' +
         '<div class="actions" style="grid-template-columns:1fr;margin-top:16px"><button class="btn" type="button" id="editBtn">' + (me.attending ? 'Change my RSVP' : 'Actually, I can come!') + '</button></div>';
-    if (!me.public && (me.attending || me.is_host)){
-      $('rsvpCard').insertAdjacentHTML('beforeend', '<div class="photo-row me-photo"><span class="av">' + avatar(me) + '</span><div><b style="display:block;font-weight:500">' +
-        (me.photo_url ? 'Your photo' : 'Add your photo') + '</b><span style="display:block;margin:2px 0 8px;font-size:14px;color:var(--muted)">' + (me.photo_url ? 'Friends see it on your Photo Booth posts.' : 'So friends see your face on your Photo Booth posts.') + '</span>' +
-        '<div class="btns" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="mePhotoBtn" style="min-height:40px">' + (me.photo_url ? 'Change photo' : 'Add my photo') + '</button>' +
-        (me.photo_url ? '<button class="btn" type="button" id="mePhotoRm" style="min-height:40px">Remove</button>' : '') + '</div></div></div>');
+    var canPhoto = !me.public && (me.attending || me.is_host);
+    $('meBtn').hidden = !canPhoto;
+    if (canPhoto){
+      $('meAv').innerHTML = avatar(me); $('mePlus').hidden = !!me.photo_url;
+      $('meBody').innerHTML = '<div class="photo-row"><span class="av">' + avatar(me) + '</span><div><b style="display:block;font-weight:500;font-size:18px">' + esc((me.first_name || '') + ' ' + (me.last_name || '')) + '</b>' +
+        '<span style="display:block;margin:2px 0 10px;font-size:14px;color:var(--muted)">' + (me.photo_url ? 'Friends see your photo on your Photo Booth posts.' : 'Add a photo so friends see your face on your Photo Booth posts.') + '</span>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" type="button" id="mePhotoBtn" style="min-height:42px">' + (me.photo_url ? 'Change photo' : 'Add my photo') + '</button>' +
+        (me.photo_url ? '<button class="btn" type="button" id="mePhotoRm" style="min-height:42px">Remove</button>' : '') + '</div></div></div>';
       $('mePhotoBtn').addEventListener('click', function(){ $('mePhotoFile').click(); });
       if ($('mePhotoRm')) $('mePhotoRm').addEventListener('click', function(){ saveMePhoto(''); });
     }
@@ -971,6 +986,9 @@
     img.onerror = function(){ URL.revokeObjectURL(url); if (b){ b.disabled = false; b.textContent = 'Add my photo'; } };
     img.src = url;
   });
+  $('meBtn').addEventListener('click', function(){ $('meSheet').hidden = false; });
+  $('meClose').addEventListener('click', function(){ $('meSheet').hidden = true; });
+  $('meSheet').addEventListener('click', function(e){ if (e.target.id === 'meSheet') $('meSheet').hidden = true; });
   var composers = [], uploading = false;
   // each photo goes up on its own (full quality, no giant request), then the post is made with the saved links
   function uploadAll(list, btn){
