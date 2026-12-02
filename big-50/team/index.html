@@ -41,10 +41,12 @@
   .login input{ padding:13px; border:1px solid #cfcbc2; font-size:16px; }
   .msg-err{ color:var(--red); font-size:14px; min-height:1.3em; }
 
-  .stats{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
+  .stats{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
   .stat{ background:var(--stone); padding:16px 18px; }
   .stat b{ display:block; font-family:'Cormorant Garamond',Georgia,serif; font-size:44px; font-weight:400; line-height:1; color:var(--navy); }
   .stat span{ font-size:13px; color:var(--muted); }
+  .stat.wl{ box-shadow:inset 0 -4px 0 #ff2e97; }
+  .chip.wl{ background:#fff0f7; color:#c4006a; }
   .stat.hl{ background:var(--navy); box-shadow:inset 0 -4px 0 #ff2e97; } .stat.hl b, .stat.hl span{ color:#fff; }
   @media (max-width:700px){ .stats{ grid-template-columns:repeat(2,1fr); } .bar, nav.tabs, main{ padding-left:16px; padding-right:16px; } }
 
@@ -190,6 +192,7 @@
           <button type="button" data-f="yes" aria-pressed="false">Attending</button>
           <button type="button" data-f="no" aria-pressed="false">Can't make it</button>
           <button type="button" data-f="wait" aria-pressed="false">No answer yet</button>
+          <button type="button" data-f="wl" aria-pressed="false">Waitlist</button>
           <button type="button" data-f="removed" aria-pressed="false">Removed</button>
         </div>
         <button class="solid" type="button" id="addBtn">+ Invite a guest</button>
@@ -252,6 +255,8 @@
         </fieldset>
         <fieldset>
           <legend>Settings</legend>
+          <label class="f" style="max-width:260px">Guest limit (attending guests + their +1s)<input id="sCap" type="number" min="1" max="5000" inputmode="numeric"></label>
+          <p class="help" style="margin-top:-6px">Once the headcount reaches this number, the invite page says you're at capacity and new RSVPs go to the waitlist. Guests never see the number.</p>
           <label class="check"><input type="checkbox" id="sClosed"><span><b>Close RSVPs</b><br><span class="help">New people can't RSVP. Guests who already did can still change their answer and use the Photo Booth.</span></span></label>
           <label class="f">Photo Booth stays open until<input type="date" id="sCloses"></label>
         </fieldset>
@@ -275,6 +280,7 @@
         <div class="autotabs" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="ghost" type="button" data-prev="yes" aria-pressed="true" style="padding:10px 14px">When they're attending</button>
           <button class="ghost" type="button" data-prev="no" aria-pressed="false" style="padding:10px 14px">When they can't make it</button>
+          <button class="ghost" type="button" data-prev="wait" aria-pressed="false" style="padding:10px 14px">When they join the waitlist</button>
         </div>
         <p style="margin:6px 0 0;font-size:14px;color:var(--muted)">Subject: <b id="prevSubj" style="color:var(--ink);font-weight:500">Loading…</b></p>
       </div>
@@ -429,14 +435,16 @@
   function render(){
     var live = D.guests.filter(function(g){ return !g.removed; });
     var yes = live.filter(function(g){ return g.attending === true; }), no = live.filter(function(g){ return g.attending === false; }),
-        wait = live.filter(function(g){ return g.attending === null; });
+        wait = live.filter(function(g){ return g.attending === null && !g.waitlisted; }),
+        wl = live.filter(function(g){ return g.waitlisted; });
     var plus = yes.filter(function(g){ return g.plus_one; }).length;
     $('stats').innerHTML =
-      '<div class="stat hl"><b>' + (yes.length + plus) + '</b><span>Total headcount</span></div>' +
+      '<div class="stat hl"><b>' + (yes.length + plus) + '</b><span>Total headcount \u00b7 of ' + (D.capacity || 300) + ' spots</span></div>' +
       '<div class="stat"><b>' + yes.length + '</b><span>Guests attending</span></div>' +
       '<div class="stat"><b>' + plus + '</b><span>+1s</span></div>' +
       '<div class="stat"><b>' + no.length + '</b><span>Can\u2019t make it</span></div>' +
-      '<div class="stat"><b>' + wait.length + '</b><span>No answer yet</span></div>';
+      '<div class="stat"><b>' + wait.length + '</b><span>No answer yet</span></div>' +
+      '<div class="stat' + (wl.length ? ' wl' : '') + '"><b>' + wl.length + '</b><span>Waitlist' + (wl.length ? ' \u00b7 ' + wl.reduce(function(n, g){ return n + 1 + (g.plus_one ? 1 : 0); }, 0) + ' people' : '') + '</span></div>';
     $('barSub').textContent = (yes.length + plus) + ' coming · ' + D.party.date_label;
     $('hostLink').href = SITE + '/big-50/party?r=' + D.host_id;
     $('testLink').href = SITE + '/big-50/party?r=' + D.test_id;
@@ -447,24 +455,26 @@
     var q = $('q').value.trim().toLowerCase();
     var rows = D.guests.filter(function(g){
       if (filter === 'removed') { if (!g.removed) return false; }
-      else { if (g.removed) return false; if (filter === 'yes' && g.attending !== true) return false; if (filter === 'no' && g.attending !== false) return false; if (filter === 'wait' && g.attending !== null) return false; }
+      else { if (g.removed) return false; if (filter === 'yes' && g.attending !== true) return false; if (filter === 'no' && g.attending !== false) return false; if (filter === 'wait' && (g.attending !== null || g.waitlisted)) return false; if (filter === 'wl' && !g.waitlisted) return false; }
       if (!q) return true;
       return [g.first_name, g.last_name, g.email, g.phone, g.city, g.plus_one_name].join(' ').toLowerCase().indexOf(q) > -1;
     });
+    if (filter === 'wl') rows.sort(function(a, b){ return String(a.waitlisted_at || a.created_at).localeCompare(String(b.waitlisted_at || b.created_at)); });
     if (!rows.length){ $('list').innerHTML = '<div class="empty">' + (D.guests.length ? 'No one matches.' : 'No RSVPs yet. Copy the invite link and text it to your guests!') + '</div>'; return; }
     $('list').innerHTML = '<table><thead><tr><th>Guest</th><th>Answer</th><th>+1</th><th>Contact</th><th>Mailing address</th><th></th></tr></thead><tbody>' +
       rows.map(function(g){
         var lastMail = (g.emails || []).slice(-1)[0];
         return '<tr class="' + (g.removed ? 'removed' : '') + '" data-id="' + g.id + '">' +
-          '<td><div class="nm">' + esc(g.first_name + ' ' + g.last_name) + '</div><div class="sub">' + (g.attending === null ? 'Invited ' + fmtDate(g.created_at) : (g.added_by === 'team' ? 'Invited ' + fmtDate(g.created_at) + ' · answered ' + fmtDate(g.updated_at) : 'RSVP\u2019d ' + fmtDate(g.created_at))) + '</div>' +
+          '<td><div class="nm">' + esc(g.first_name + ' ' + g.last_name) + '</div><div class="sub">' + (g.waitlisted ? 'Joined the waitlist ' + fmtDate(g.waitlisted_at || g.updated_at) : g.attending === null ? 'Invited ' + fmtDate(g.created_at) : (g.added_by === 'team' ? 'Invited ' + fmtDate(g.created_at) + ' · answered ' + fmtDate(g.updated_at) : 'RSVP\u2019d ' + fmtDate(g.created_at))) + '</div>' +
             (g.note ? '<div class="note">“' + esc(g.note) + '”</div>' : '') + '</td>' +
-          '<td>' + (g.removed ? '<span class="chip off">Removed</span>' : g.attending === null ? '<span class="chip wait">No answer yet</span>' : g.attending ? '<span class="chip yes">Attending</span>' : '<span class="chip no">Can\u2019t make it</span>') + '</td>' +
+          '<td>' + (g.removed ? '<span class="chip off">Removed</span>' : g.waitlisted ? '<span class="chip wl">Waitlist</span>' : g.attending === null ? '<span class="chip wait">No answer yet</span>' : g.attending ? '<span class="chip yes">Attending</span>' : '<span class="chip no">Can\u2019t make it</span>') + '</td>' +
           '<td>' + (g.plus_one ? esc(g.plus_one_name || 'Yes') : '<span class="sub">—</span>') + '</td>' +
           '<td>' + (g.phone ? '<a href="sms:' + esc(g.phone.replace(/[^\d+]/g,'')) + '">' + esc(g.phone) + '</a><br>' : '') + (g.email ? '<a href="mailto:' + esc(g.email) + '">' + esc(g.email) + '</a>' : '') +
             (lastMail ? '<div class="sub">' + (lastMail.ok ? 'Emailed ' : 'Email failed ') + fmtDate(lastMail.at) + '</div>' : '') + '</td>' +
           '<td>' + (addr(g) || '<span class="sub">—</span>') + '</td>' +
           '<td><div class="acts">' + (g.removed ? '<button data-act="restore">Restore</button>' :
-            (g.phone ? '<button data-act="text">Text their link</button>' : '') + '<button data-act="copy">Copy their link</button>' + (g.email && g.attending !== null ? '<button data-act="resend">Email their link</button>' : '') + '<button data-act="edit">Edit</button><button data-act="remove">Remove</button>') + '</div></td></tr>';
+            (g.waitlisted ? '<button data-act="offer" class="solid">Give them a spot</button>' : '') +
+            (g.phone ? '<button data-act="text">Text their link</button>' : '') + '<button data-act="copy">Copy their link</button>' + (g.email && (g.attending !== null || g.waitlisted) ? '<button data-act="resend">Email their link</button>' : '') + '<button data-act="edit">Edit</button><button data-act="remove">Remove</button>') + '</div></td></tr>';
       }).join('') + '</tbody></table>';
   }
   $('q').addEventListener('input', renderList);
@@ -477,6 +487,15 @@
     var id = b.closest('tr').dataset.id, g = D.guests.filter(function(x){ return x.id === id; })[0];
     var act = b.dataset.act;
     if (act === 'edit') return openModal(g);
+    if (act === 'offer'){
+      var ppl = 1 + (g.plus_one ? 1 : 0);
+      if (!confirm('Give ' + g.first_name + ' a spot' + (g.plus_one ? ' (with ' + (g.plus_one_name || 'their +1') + ')' : '') + '? This adds ' + ppl + (ppl > 1 ? ' people' : ' person') + ' to your headcount, even if you\u2019re at capacity.')) return;
+      b.disabled = true;
+      return api('team-guest-save', { id:id, attending:true, plus_one:!!g.plus_one, plus_one_name:g.plus_one_name || '' }).then(function(d){
+        if (!d.ok){ b.disabled = false; return toast('That didn\u2019t save. Try again.'); }
+        load().then(function(){ var ng = D.guests.filter(function(x){ return x.id === id; })[0]; if (ng && ng.email) askMail(ng); else toast(g.first_name + ' is on the list'); });
+      });
+    }
     if (act === 'copy') return copy(inviteLink(id), 'Copied ' + g.first_name + '\u2019s personal link');
     if (act === 'text') return showReady(g, true);
     if (act === 'resend'){ b.disabled = true; return api('team-resend', { id:id }).then(function(d){ b.disabled = false; toast(d.ok ? 'Sent to ' + g.email : 'Didn’t send: ' + (d.error || 'try again')); load(); }); }
@@ -576,7 +595,7 @@
     var cols = ['First name','Last name','Answer','+1','+1 name','Email','Cell','Street','Apt/Suite','City','State','ZIP','Note','Added','Personal link'];
     var csvq = function(s){ s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var rows = D.guests.filter(function(g){ return !g.removed; }).map(function(g){
-      return [g.first_name, g.last_name, g.attending === null ? 'No answer yet' : g.attending ? 'Attending' : 'Can\u2019t make it', g.plus_one ? 'Yes' : '', g.plus_one_name, g.email, g.phone,
+      return [g.first_name, g.last_name, g.waitlisted ? 'Waitlist' : g.attending === null ? 'No answer yet' : g.attending ? 'Attending' : 'Can\u2019t make it', g.plus_one ? 'Yes' : '', g.plus_one_name, g.email, g.phone,
         g.street, g.street2, g.city, g.state, g.zip, g.note, fmtDate(g.created_at), inviteLink(g.id)].map(csvq).join(',');
     });
     var blob = new Blob(['﻿' + cols.join(',') + '\n' + rows.join('\n')], { type:'text/csv;charset=utf-8' });
@@ -590,7 +609,7 @@
     var p = D.party;
     $('sLocName').value = p.location_name; $('sLocAddr').value = p.location_address; $('sLocNote').value = p.location_note;
     $('sDate').value = p.date_label; $('sTime').value = p.time_label; $('sDetails').value = p.details; $('sGift').value = p.gift_note;
-    $('sCharity').value = p.charity_url; $('sCharityLabel').value = p.charity_label; $('sClosed').checked = !!p.rsvp_closed;
+    $('sCharity').value = p.charity_url; $('sCharityLabel').value = p.charity_label; $('sClosed').checked = !!p.rsvp_closed; $('sCap').value = D.capacity || 300;
     $('sCloses').value = new Date(p.app_closes_at).toLocaleDateString('en-CA', { timeZone:'America/Phoenix' });
     $('sDress').value = p.dress_code || '';
     hotels = (p.hotels || []).map(function(h){ return Object.assign({}, h); }); drawHotels();
@@ -688,7 +707,7 @@
     var closes = $('sCloses').value ? $('sCloses').value + 'T23:59:00-07:00' : null;
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
-      charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, rsvp_closed:$('sClosed').checked, app_closes_at:closes,
+      charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, rsvp_closed:$('sClosed').checked, capacity:$('sCap').value, app_closes_at:closes,
       dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }) })
     .then(function(d){
       btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = 'That didn’t save. Try again.'; return; }

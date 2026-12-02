@@ -685,6 +685,9 @@
         '<div class="actions" style="grid-template-columns:1fr 1fr;margin-top:16px"><a class="btn solid" href="/big-50#rsvp">RSVP</a><button class="btn" type="button" id="findBtn">I already RSVP\u2019d</button></div>'
       : me.is_host
       ? '<div class="status"><span class="tick">🎂</span><div><b>This is your party page, Jennifer</b><span>Post in Chat as the host. Edit details from your team page.</span></div></div>'
+      : me.waitlisted
+      ? '<div class="status no"><span class="tick">⏳</span><div><b>You\u2019re on the waitlist' + (me.plus_one ? ' + ' + esc(me.plus_one_name || 'a guest') : '') + '</b><span>We\u2019re at capacity right now. Jennifer will let you know if a spot opens up.</span></div></div>' +
+        '<div class="actions" style="grid-template-columns:1fr;margin-top:16px"><button class="btn" type="button" id="editBtn">Update my RSVP</button></div>'
       : '<div class="status' + (me.attending ? '' : ' no') + '"><span class="tick">' + (me.attending ? '🥂' : '💛') + '</span><div><b>' +
         (me.attending ? 'You\u2019re on the list' + plus : 'You said you can\u2019t make it') + '</b><span>' +
         (me.attending ? 'Jennifer looks forward to celebrating with you!' : 'If plans change, Jennifer would love to see you.') + '</span></div></div>' +
@@ -830,8 +833,8 @@
     var btn = this; btn.disabled = true;
     post('update', body).then(function(d){
       btn.disabled = false;
-      if (!d.ok){ $('cMsg').className = 'msg err'; $('cMsg').textContent = 'That didn\u2019t save. Try again.'; return; }
-      data = d; load.sig = JSON.stringify(d); render(); closeSheet(); toast(cAns ? 'You\u2019re on the list! 🥂' : 'Got it. You\u2019ll be missed!');
+      if (!d.ok){ $('cMsg').className = 'msg err'; $('cMsg').textContent = d.error === 'full_plus_one' ? 'We\u2019re at capacity, so a +1 can\u2019t be added right now. Text Jennifer if you have a question.' : 'That didn\u2019t save. Try again.'; return; }
+      data = d; load.sig = JSON.stringify(d); render(); closeSheet(); toast(d.waitlisted ? 'We\u2019re at capacity, so you\u2019re on the waitlist' : cAns ? 'You\u2019re on the list! 🥂' : 'Got it. Thank you for letting Jennifer know!');
       if (data.chat_open && pollSince === null) feedPoll();
     }).catch(function(){ btn.disabled = false; $('cMsg').className = 'msg err'; $('cMsg').textContent = 'Check your connection and try again.'; });
   });

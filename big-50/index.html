@@ -349,8 +349,8 @@
   <div class="wrap rsvp-grid">
     <div class="rsvp-intro rv">
       <div class="kick">RSVP</div>
-      <h2>Save me <span class="neon">a spot</span></h2>
-      <p>Tap your answer, add your +1, and you're set. Jennifer looks forward to celebrating with you!</p>
+      <h2 id="introTitle">Save me <span class="neon">a spot</span></h2>
+      <p id="introText">Tap your answer, add your +1, and you're set. Jennifer looks forward to celebrating with you!</p>
       <ol class="steps">
         <li><b class="neon">1</b><div><strong>RSVP here</strong><span>Name, cell, email and where to mail your thank-you card.</span></div></li>
         <li><b class="neon">2</b><div><strong>Get your party page</strong><span>Venue, time, dress, hotel picks and the Photo Booth, all in one link.</span></div></li>
@@ -541,7 +541,7 @@
   wall([]);
 
   // ---------- live details from Jennifer's team page ----------
-  var P = null;
+  var P = null, FULL = false;
   function mapsQ(q){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
   function venue(p){
     var has = p.location_name || p.location_address; $('venue').hidden = !has; if (!has) return;
@@ -586,6 +586,16 @@
     if (p.charity_url){ $('giftLink').href = p.charity_url; $('giftLink').textContent = p.charity_label || 'Donate'; $('giftLink').hidden = false; }
     $('gift').hidden = !p.gift_note && !p.charity_url;
     if (p.gallery && p.gallery.length) wall(p.gallery);
+    // at capacity (attending guests + their +1s): the yes becomes a waitlist request; the numbers are never shown
+    if (p.full){
+      FULL = true;
+      $('rsvpTitle').textContent = 'Oh no! We\u2019re at capacity';
+      $('rsvpSub').textContent = 'Add yourself to the waitlist and Jennifer will let you know if a spot opens up.';
+      $('yes').textContent = 'Add me to the waitlist';
+      $('heroRsvp').textContent = 'Join the waitlist';
+      $('introTitle').innerHTML = 'Join the <span class="neon">waitlist</span>';
+      $('introText').textContent = 'We\u2019re at capacity! Add your name (and your +1) and Jennifer will reach out if a spot opens up.';
+    }
     if (p.rsvp_closed && !INV){
       $('rsvpTitle').textContent = 'RSVPs are closed';
       $('rsvpSub').textContent = 'Text Jennifer if you have a question about the party.';
@@ -621,7 +631,7 @@
     answer = yes;
     $('yes').setAttribute('aria-pressed', String(yes)); $('no').setAttribute('aria-pressed', String(!yes));
     $('form').hidden = false; $('yesOnly').hidden = !yes;
-    $('send').textContent = yes ? 'Count me in' : 'Send my RSVP';
+    $('send').textContent = yes ? (FULL ? 'Add me to the waitlist' : 'Count me in') : 'Send my RSVP';
     $('msg').textContent = '';
     if (yes) conf.burst($('yes'));
   }

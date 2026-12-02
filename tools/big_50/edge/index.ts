@@ -36,7 +36,7 @@ function storageAuth(): Record<string, string> {
 
 // ---------- email ----------
 type Party = Record<string, any>;
-type Target = { id: string; first_name: string; last_name: string; email: string; attending: boolean; plus_one: boolean; plus_one_name: string };
+type Target = { id: string; first_name: string; last_name: string; email: string; attending: boolean; plus_one: boolean; plus_one_name: string; waitlisted?: boolean };
 
 async function mailer() {
   const [s] = await sql`select mailer_url, mailer_token from vision_board.settings where id = 1`;
@@ -153,6 +153,12 @@ function render(p: Party, g: Target, o: { heading: string; body: string; subject
 }
 
 function confirmEmail(p: Party, g: Target) {
+  if (g.waitlisted) return render(p, g, {
+    subject: "You're on the waitlist for " + p.title,
+    heading: "You're on the waitlist, {first_name}!",
+    body: "Thank you so much for wanting to celebrate with me! We're at capacity right now, so I've added you to the waitlist. If a spot opens up, I'll let you know right away.",
+    button: "Open my Birthday App", details: false,
+  });
   if (g.attending) return render(p, g, {
     subject: "You're on the list for " + p.title + " 🥂",
     heading: "You're on the list, {first_name}!",
@@ -285,7 +291,7 @@ Deno.serve(async (req) => {
       // @ts-ignore EdgeRuntime is provided by Supabase
       EdgeRuntime.waitUntil(r.duplicate ? deliver(r.id, "link", "auto", linkEmail) : deliver(r.id, "confirm", "auto", confirmEmail));
       // an RSVP that already exists never hands back its private link: it goes to that inbox instead
-      return json(r.duplicate ? { ok: true, duplicate: true } : { ok: true, id: r.id });
+      return json(r.duplicate ? { ok: true, duplicate: true } : { ok: true, id: r.id, waitlisted: !!r.waitlisted });
     }
 
     if (req.method === "POST" && (action === "guest" || action === "update")) {
@@ -302,7 +308,7 @@ Deno.serve(async (req) => {
           // @ts-ignore EdgeRuntime is provided by Supabase
           EdgeRuntime.waitUntil(deliver(id, "confirm", "auto", confirmEmail));
         }
-        return json(row.r, row.r.ok ? 200 : 404);
+        return json(row.r, row.r.ok ? 200 : (row.r.error === "full_plus_one" ? 409 : 404));
       }
       const [row] = await sql`select big_50.guest(${id}::uuid) as r`;
       return json(row.r, row.r.ok ? 200 : 404);
@@ -322,7 +328,7 @@ Deno.serve(async (req) => {
       if (f.email && !EMAIL.test(f.email)) return json({ ok: false, error: "email" }, 400);
       const [before] = await sql`select big_50.email_target(${id}::uuid) as t`;
       const [row] = await sql`select big_50.respond(${id}::uuid, ${sql.json(f)}) as r`;
-      if (!row.r.ok) return json(row.r, row.r.error === "email_taken" ? 409 : 404);
+      if (!row.r.ok) return json(row.r, row.r.error === "email_taken" || row.r.error === "full_plus_one" ? 409 : 404);
       // first answer (or switching to attending) gets the confirmation email, if they gave one
       if (before.t && (before.t.attending === null || (!before.t.attending && f.attending)) && (f.email || before.t.email)) {
         // @ts-ignore EdgeRuntime is provided by Supabase
@@ -463,6 +469,7 @@ Deno.serve(async (req) => {
           p.gallery = out;
         }
         if ("rsvp_closed" in b) p.rsvp_closed = bool(b.rsvp_closed);
+        if (b.capacity !== undefined && b.capacity !== "" && !isNaN(parseInt(b.capacity, 10))) p.capacity = parseInt(b.capacity, 10);
         if (b.app_closes_at && !isNaN(Date.parse(b.app_closes_at))) p.app_closes_at = new Date(b.app_closes_at).toISOString();
         const [row] = await sql`select big_50.team_settings_save(${sql.json(p)}) as d`;
         return json(row.d);
@@ -543,7 +550,8 @@ Deno.serve(async (req) => {
           if (!r) return json({ ok: false }, 404);
           g.attending = true; g.plus_one = true; g.plus_one_name = "Jordan Guest";
           m = reminderEmail(r)(p, g);
-        } else m = confirmEmail(p, g);
+        } else if (kind === "wait") { g.attending = false; g.waitlisted = true; m = confirmEmail(p, g); }
+        else m = confirmEmail(p, g);
         return json({ ok: true, subject: m.subject, html: m.html });
       }
       if (action === "team-photos") {
