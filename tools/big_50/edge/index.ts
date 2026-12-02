@@ -75,7 +75,7 @@ function stayBlock(p: Party, sans: string, serif: string) {
   }
   if (ds.length) {
     html += head("Need a driver?") + ds.map((d, i) => `<div style="padding:12px 0;border-bottom:1px solid #eeeeee">
-      <span style="font:500 20px ${serif};color:#111111">${esc(d.name)}</span> <span style="font:13px ${sans};color:#8a8a8a">${esc(d.label || "")} · Jennifer's recommendation</span><br>
+      <span style="font:500 20px ${serif};color:#111111">${esc(d.name)}${d.label ? `: <i style="color:#e8007d">${esc(d.label)}</i>` : ""}</span><br><span style="font:13px ${sans};color:#8a8a8a">Jennifer Schumacher recommendation</span><br>
       <a href="tel:${esc(String(d.phone).replace(/[^\d+]/g, ""))}" style="font:15px ${sans};color:#111111">${esc(d.phone)}</a>
       &nbsp;·&nbsp; <a href="${FN}?action=vcard&d=${i}" style="font:14px ${sans};color:#e8007d">Save contact</a></div>`).join("");
     text += "\n\nNeed a driver?\n" + ds.map((d) => `- ${d.name} (${d.label || "driver"}): ${d.phone}`).join("\n");
@@ -129,7 +129,7 @@ function confirmEmail(p: Party, g: Target) {
   if (g.attending) return render(p, g, {
     subject: "You're on the list for " + p.title + " 🥂",
     heading: "You're on the list, {first_name}!",
-    body: "I can't wait to celebrate with you.\n\nYour party page has the latest details (including the location once it's set) plus Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
+    body: "I can't wait to celebrate with you.\n\nYour party page has all the details, Jennifer's hotel picks and the Photo Booth, where everyone drops their photos from the night. Save this email so you can always find it.",
     button: "Open my party page", stay: true,
   });
   return render(p, g, {
@@ -447,6 +447,14 @@ Deno.serve(async (req) => {
         const results: Record<string, unknown> = {};
         for (const id of ids) results[id] = await deliver(id, "custom", "team", build);
         return json({ ok: true, results });
+      }
+      // preview the automatic emails guests get (attending / can't make it), with a sample guest; nothing is sent
+      if (action === "team-preview-email") {
+        const p = await party();
+        const yes = url.searchParams.get("kind") !== "no";
+        const g: Target = { id: "00000000-0000-0000-0000-000000000000", first_name: "Taylor", last_name: "Guest", email: "", attending: yes, plus_one: yes, plus_one_name: yes ? "Jordan Guest" : "" };
+        const m = confirmEmail(p, g);
+        return json({ ok: true, subject: m.subject, html: m.html });
       }
       if (action === "team-photos") {
         const [row] = await sql`select big_50.team_photos() as r`;

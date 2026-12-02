@@ -246,6 +246,16 @@
 
     <!-- Email -->
     <section id="tab-email" hidden>
+      <div class="form" style="margin-bottom:34px">
+        <h2>Automatic emails</h2>
+        <p class="help">These go out on their own the moment a guest RSVPs, from Jennifer's Gmail. They always use the current party details, hotels and drivers. This preview uses a sample guest; nothing is sent.</p>
+        <div class="autotabs" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" type="button" data-prev="yes" aria-pressed="true" style="padding:10px 14px">When they're attending</button>
+          <button class="ghost" type="button" data-prev="no" aria-pressed="false" style="padding:10px 14px">When they can't make it</button>
+        </div>
+        <p style="margin:14px 0 8px;font-size:14px;color:var(--muted)">Subject: <b id="prevSubj" style="color:var(--ink);font-weight:500">Loading…</b></p>
+        <iframe id="prevFrame" title="Email preview" style="width:100%;height:720px;border:1px solid var(--line);background:#f6f5f2"></iframe>
+      </div>
       <div class="form">
         <h2>Email guests</h2>
         <p class="help">Sends from Jennifer's Gmail. Each guest gets their own copy. Type <b>{first_name}</b> to use their first name.</p>
@@ -676,7 +686,20 @@
     this.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-selected', String(x === b)); });
     ['guests','details','email','chat'].forEach(function(k){ $('tab-' + k).hidden = k !== b.dataset.tab; });
     if (b.dataset.tab === 'chat') loadFeed();
+    if (b.dataset.tab === 'email' && !prevLoaded) preview('yes');
   });
+
+  // ---- preview of the automatic confirmation emails ----
+  var prevLoaded = false;
+  function preview(kind){
+    prevLoaded = true;
+    document.querySelectorAll('[data-prev]').forEach(function(x){ var on = x.dataset.prev === kind; x.setAttribute('aria-pressed', String(on)); x.className = on ? 'solid' : 'ghost'; });
+    $('prevSubj').textContent = 'Loading…';
+    api('team-preview-email&kind=' + kind).then(function(d){
+      if (!d.ok) throw 0; $('prevSubj').textContent = d.subject; $('prevFrame').srcdoc = d.html;
+    }).catch(function(e){ if (e && e.message === 'pw') return; $('prevSubj').textContent = 'Couldn’t load the preview. Try again.'; });
+  }
+  document.querySelector('.autotabs').addEventListener('click', function(e){ var b = e.target.closest('[data-prev]'); if (b) preview(b.dataset.prev); });
 
   setInterval(function(){ if (D && !document.hidden && $('modal').hidden && !$('tab-guests').hidden) api('team-list').then(function(d){ D = d; render(); }).catch(function(){}); }, 30000);
   if (pw) load();
