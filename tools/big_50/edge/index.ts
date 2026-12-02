@@ -157,7 +157,7 @@ function confirmEmail(p: Party, g: Target) {
     subject: "You're on the waitlist for " + p.title,
     heading: "You're on the waitlist, {first_name}!",
     body: "Thank you so much for wanting to celebrate with me! We're at capacity right now, so I've added you to the waitlist. If a spot opens up, I'll let you know right away.",
-    button: "Open my Birthday App", details: false,
+    details: false,
   });
   if (g.attending) return render(p, g, {
     subject: "You're on the list for " + p.title + " 🥂",

@@ -149,7 +149,7 @@
       $('icon').textContent = '⏳'; $('kick').textContent = 'Jennifer\u2019s Big 5-0 · Waitlist';
       $('title').innerHTML = 'You\u2019re on the <i>waitlist</i>' + (me.first_name ? ', ' + esc(me.first_name) + '!' : '!');
       $('sub').textContent = 'Thank you so much! We\u2019re at capacity right now, so you\u2019re on the waitlist. Jennifer will let you know if a spot opens up.';
-      $('moreBtns').hidden = true; $('note').textContent = 'We emailed you your personal link, so you can check your spot or update your RSVP anytime.';
+      $('moreBtns').hidden = true; $('appBtn').hidden = true; $('note').textContent = 'We sent you an email confirming your spot on the waitlist. If a spot opens up, Jennifer will let you know.';
       document.title = 'You\u2019re on the waitlist · ' + (p.title || 'Jennifer\u2019s Big 5-0');
       if (me.plus_one){ $('plus').hidden = false; $('plus').innerHTML = 'Your +1 on the waitlist: <b>' + esc(me.plus_one_name || 'a guest') + '</b>'; }
     } else if (yes){
