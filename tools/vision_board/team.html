@@ -1841,7 +1841,11 @@
 
     if (a==='cancel' && !confirm((r.status==='waitlist' ? 'Remove ' + who + ' from the waitlist?' : 'Cancel ' + who + '’s ' + (isLocal(r) ? 'spot? It opens up on the local sign-up page right away.' : 'seat? It will open up on the public page right away.')))) return;
     if (a==='unpaid' && !confirm('Undo the payment for ' + who + '? They’ll go back to a 24-hour hold.')) return;
-    if (a==='offer' && !btn.dataset.hours){ askOfferHours(r, function(h, tpl){ btn.dataset.hours = h; btn._tpl = tpl; btn.click(); }); return; }
+    if (a==='offer' && !btn.dataset.hours){ askOfferHours(r, function(h, tpl){
+      // the list may have refreshed while the pop-up was open, so click the row's current button, not the old one
+      var live = document.querySelector('#rows tr[data-id="' + r.id + '"] button[data-act="offer"]') || btn;
+      live.dataset.hours = h; live._tpl = tpl; live.click();
+    }); return; }
     var hours = btn.dataset.hours, offerTpl = btn._tpl; delete btn.dataset.hours; btn._tpl = null;
 
     btn.disabled = true;
@@ -2409,7 +2413,7 @@
   $('loginForm').addEventListener('submit', signIn);
 
   // keep the list fresh while the tab is open, but don't redraw while someone is typing a note
-  setInterval(function(){ if (data && !document.hidden && !(document.activeElement && document.activeElement.classList.contains('notes'))) load(); }, 30000);
+  setInterval(function(){ if (data && !document.hidden && !document.querySelector('.mail-wrap:not([hidden])') && !(document.activeElement && document.activeElement.classList.contains('notes'))) load(); }, 30000);
   if (pw) signIn();
 })();
 </script>
