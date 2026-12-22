@@ -1,0 +1,48 @@
+state: Draft
+featured: false
+status: For sale
+price: $ 430,000
+street: 2021 N 29th Street
+city: Phoenix
+state_code: AZ
+zip: '85008'
+lede: Timeless charm and easy living in Central Phoenix.
+figures:
+  bedrooms: '3'
+  bathrooms: '2'
+  interior: '1,594'
+  lot: '7,532'
+  garage: '0'
+hero:
+  src: /content/images/Front yard1.jpg
+cardart:
+  card: ''
+  card_home: ''
+  kicker: ''
+  card_kicker: ''
+film: ''
+body: |-
+  Charming home with timeless character, a new roof in 2025, a new water heater in 2026 and sewer in 2022. This light-filled residence features multiple living spaces, including a cozy family room and a versatile front living area with large windows and tile flooring. 
+
+  The inviting sunroom patio is situated at the back of the house, adding year-round enjoyment. The kitchen has stainless steel appliances, ample counter space, and a functional layout that flows seamlessly into the main living areas. 
+
+  Outdoor spaces provide room for entertaining, gardening, or relaxing under Arizona skies. Conveniently located near shopping, dining, and easy freeway access, this home offers a blend of style and functionality in a central location.
+
+  Contact Jennifer for full details and a private showing.
+gallery:
+  - src: /content/images/Front yard1.jpg
+    caption: Front Elevation
+  - src: /content/images/Kitchen1.jpg
+    caption: Kitchen
+  - src: /content/images/Living Space2.jpg
+    caption: Living Room
+  - src: /content/images/Primary Bedroom2.jpg
+    caption: Primary Bedroom
+  - src: /content/images/Primary Bedroom3.jpg
+    caption: Primary Bathroom
+  - src: /content/images/Backyard3.jpg
+    caption: Backyard
+seo:
+  slug: ''
+  title: ''
+  meta_description: ''
