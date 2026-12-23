@@ -1,0 +1,46 @@
+state: Draft
+featured: false
+status: For sale
+price: $365,000
+street: 1646 W Owens Way
+city: Anthem
+state_code: AZ
+zip: '85086'
+lede: Gated Anthem Country Club living with golf, resort-style amenities and a serene backyard.
+figures:
+  bedrooms: '2'
+  bathrooms: '2'
+  interior: '1,157'
+  lot: '5,075'
+  garage: '2'
+hero:
+  src: /content/images/1-web-or-mls-DRONE13.jpg
+cardart:
+  card: ''
+  card_home: ''
+  kicker: ''
+  card_kicker: ''
+film: ''
+body: |-
+  Good things do indeed come in small packages. This lovely home, in the gated Anthem Country Club community, is quiet when you want it, yet close to golf, tennis, pickleball, fitness and resort-style pools. The serene backyard sits on a wildlife corridor and provides the perfect place for a morning cup of coffee, or to relax after enjoying a day with all the area has to offer. 
+
+  The open layout allows you to cook inside, or outside in the BBQ area, while visiting with family or friends. The 2-car garage has built-in cabinets, a mini-split for climate controlled comfort, and an epoxy floor for ''man cave'' potential. With new air conditioning, hot water heater, outdoor sprinkler system, and extra ceiling insulation, the mechanicals are good to go. A wonderful opportunity to enjoy the best Arizona living has to offer.
+
+  Contact Jennifer to arrange a private showing.
+gallery:
+  - src: /content/images/1-web-or-mls-DRONE13.jpg
+    caption: Front Exterior
+  - src: /content/images/12-web-or-mls-Living Room4.jpg
+    caption: Living Room
+  - src: /content/images/15-web-or-mls-Kitchen2.jpg
+    caption: Kitchen
+  - src: /content/images/21-web-or-mls-Primary Bedroom2.jpg
+    caption: Primary Bedroom
+  - src: /content/images/24-web-or-mls-Primary Bedroom4.jpg
+    caption: Primary Bathroom
+  - src: /content/images/48-web-or-mls-TWILIGHT8.jpg
+    caption: Backyard
+seo:
+  slug: ''
+  title: ''
+  meta_description: ''
