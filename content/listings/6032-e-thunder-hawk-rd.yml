@@ -1,0 +1,48 @@
+state: Draft
+featured: false
+status: For sale
+price: $2,390,000
+street: 6032 E Thunder Hawk Rd
+city: Cave Creek
+state_code: AZ
+zip: '85331'
+lede: Luxury gated living with a resort-style backyard in Lone Mountain.
+figures:
+  bedrooms: '4'
+  bathrooms: '4'
+  interior: '4,105'
+  lot: '18,222'
+  garage: '4'
+hero:
+  src: /content/images/6-web-or-mls-DRONE1.jpg
+cardart:
+  card: ''
+  card_home: ''
+  kicker: ''
+  card_kicker: ''
+film: ''
+body: |-
+  Imagine a home where every day feels like a getaway, where mornings begin poolside, afternoons are spent enjoying your favorite spaces and evenings bring friends and family together under the Arizona sky. Nestled behind the gates of Lone Mountain in Cave Creek, this exceptional residence truly has it all. 
+
+  Thoughtfully reimagined with beautifully remodeled bathrooms and family room the expansive split floor plan offers a private office, spacious game room and an impressive chef's kitchen featuring a Fisher & Paykel induction range, dual ovens, oversized island, custom-designed walk-in pantry and dedicated bar. Retractable glass walls invite the outdoors in, creating an effortless flow between everyday living and exceptional entertaining. Escape to the primary retreat, complete with a luxurious spa-inspired bath, large walk-in shower, custom walk-in closet and private backyard access with its own covered patio. 
+
+  Spend sunny afternoons in your outdoor oasis under the industrial misting system or in the pool and spa. Host pizza nights around the gas-fired pizza oven, prepare dinner on the Blaze grill beneath the pergola or unwind fireside beneath the stars. Every detail has been considered, including a new roof with a 30-year warranty, a four-car garage with epoxy flooring, mini-split climate control in both garages, additional insulation, EV charging and RV gate access. From quiet mornings to unforgettable evenings, this is a home designed to elevate every moment and embrace the very best of Arizona living.
+
+  Contact Jennifer to arrange a private showing.
+gallery:
+  - src: /content/images/6-web-or-mls-DRONE1.jpg
+    caption: Front Exterior
+  - src: /content/images/17-web-or-mls-Living Space1.jpg
+    caption: Living Room
+  - src: /content/images/21-web-or-mls-Kitchen12.jpg
+    caption: Kitchen
+  - src: /content/images/56-web-or-mls-Primary Bedroom2.jpg
+    caption: Primary Bedroom
+  - src: /content/images/60-web-or-mls-Primary Bedroom8.jpg
+    caption: Primary Bathroom
+  - src: /content/images/84-web-or-mls-TWILIGHT8.jpg
+    caption: Backyard
+seo:
+  slug: ''
+  title: ''
+  meta_description: ''
