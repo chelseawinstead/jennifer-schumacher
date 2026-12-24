@@ -1,0 +1,48 @@
+state: Draft
+featured: false
+status: For sale
+price: $2,500,000
+street: 8638 N 84th St
+city: Scottsdale
+state_code: AZ
+zip: '85258'
+lede: Waterfront living in the heart of Scottsdale!
+figures:
+  bedrooms: '3'
+  bathrooms: '3'
+  interior: '3,731'
+  lot: '6,176'
+  garage: '2'
+hero:
+  src: /content/images/1-web-or-mls-Front yard6.jpg
+cardart:
+  card: ''
+  card_home: ''
+  kicker: ''
+  card_kicker: ''
+film: ''
+body: |-
+  Waterfront living awaits in the coveted gated community of Las Palomas. A dramatic arched entry, elegant curved staircase, soaring windows, and architectural details create a lasting first impression. 
+
+  The living room showcases a stone fireplace and wood-beamed ceilings, while the kitchen features granite and Carrera marble countertops, premium appliances, and an adjoining entertaining bar with wine cooler and ice maker. The primary retreat captures lake views and features a spa-inspired bath and walk-in closet. 
+
+  Outside, enjoy the covered patio with Travertine pavers, built-in BBQ, and peaceful waterfront setting. Community amenities include pools, spa, tennis, pickleball, and convenient access to the Scottsdale Greenbelt. A truly special residence in the heart of Scottsdale, just minutes from the city's premier shopping, dining and entertainment destinations.
+
+  Contact Jennifer for full details and a private showing.
+gallery:
+  - src: /content/images/1-web-or-mls-Front yard6.jpg
+    caption: Front Exterior
+  - src: /content/images/16-web-or-mls-Living Space3.jpg
+    caption: Living Room
+  - src: /content/images/22-web-or-mls-Kitchen2.jpg
+    caption: Kitchen
+  - src: /content/images/48-web-or-mls-Primary Bedroom2.jpg
+    caption: Primary Bedroom
+  - src: /content/images/52-web-or-mls-Primary Bedroom6.jpg
+    caption: Primary Bathroom
+  - src: /content/images/62-web-or-mls-TWILIGHT3.jpg
+    caption: Back Patio
+seo:
+  slug: ''
+  title: ''
+  meta_description: ''
