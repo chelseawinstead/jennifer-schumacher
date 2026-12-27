@@ -407,9 +407,14 @@
   .pill.speaker{ background:#f6efe1; color:#8a6d2f; }
   .spk-intro{ background:var(--stone); padding:18px 22px; margin:0 0 18px; display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
   .spk-intro p{ margin:0; max-width:760px; line-height:1.5; }
+  .spk-who{ display:grid; grid-template-columns:40px minmax(0,1fr); gap:10px; align-items:start; }
+  .spk-av{ width:40px; height:40px; border-radius:50%; background:var(--navy); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .spk-av img{ width:100%; height:100%; object-fit:cover; }
+  tr.spk-sep td{ background:var(--stone); font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--warm); padding:10px 16px; }
   .spk-seats{ margin:0; padding:0; list-style:none; font-size:14px; line-height:1.5; }
   .spk-seats li b{ color:var(--navy); }
   .spk-seats li.no{ color:var(--warm); }
+  .st-seat.spk{ background:#8a6d2f !important; border-color:#8a6d2f !important; color:#fff; }
   .st-spk-h{ margin-top:14px !important; padding-top:10px; border-top:1px solid var(--line); }
   .spk-check{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:15px; }
   .spk-check input{ width:18px; height:18px; margin-top:2px; accent-color:var(--navy); }
@@ -661,7 +666,7 @@
       <label class="fld">First name<input data-s="first_name" autocomplete="off"></label>
       <label class="fld">Last name<input data-s="last_name" autocomplete="off"></label>
       <label class="fld wide">Title or company (optional)<input data-s="company" autocomplete="off" placeholder="Author, Gratitudeology"></label>
-      <label class="fld">Email<input data-s="email" type="email" autocomplete="off"></label>
+      <label class="fld">Email (only to send the app)<input data-s="email" type="email" autocomplete="off"></label>
       <label class="fld">Phone (optional)<input data-s="phone" autocomplete="off" inputmode="tel" maxlength="14" placeholder="(480) 555-0123"></label>
     </div>
     <label class="spk-check"><input type="checkbox" id="spkApp"><span>Give them the event app too<br><small class="mail-help" style="margin:0">They’d see the schedule, venue and their table, but not the Crew list or Chat. You can send it later from their row.</small></span></label>
@@ -919,39 +924,74 @@
     return out.length ? '<ul class="spk-seats">' + out.join('') + '</ul>' : '<ul class="spk-seats"><li class="no">Not seated yet. Open Seating to give them a seat.</li></ul>';
   }
   function s_guide(){ return (data.settings.guide || {}); }
+  // speakers Jennifer already put on the agenda (name, title, photo), one entry per person with the sessions they speak at
+  function spkClean(n){ return String(n || '').replace(/^[^:]{1,25}:\s*/, '').replace(/[.\s]+$/, '').trim(); }
+  function spkKey(n){ return spkClean(n).toLowerCase().replace(/["“”']/g, '').replace(/\s+/g, ' '); }
+  function agendaSpeakers(){
+    var by = {}, out = [];
+    ((s_guide().days) || []).forEach(function(d){ (d.items || []).forEach(function(it){ (it.speakers || []).forEach(function(sp){
+      var name = spkClean(sp.name); if (name.split(/\s+/).length < 2) return;   // skips entries that aren't a person, like "Non-profit"
+      var k = spkKey(name), e = by[k];
+      if (!e){ e = by[k] = { key:k, name:name, title:sp.title || '', photo:sp.photo_url || '', talks:[] }; out.push(e); }
+      e.talks.push((d.label || '').split(',')[0] + ', ' + (it.title || ''));
+    }); }); });
+    return out;
+  }
+  function spkAv(name, photo){ var i = String(name).replace(/["“”]/g, '').split(/\s+/).map(function(w){ return w[0] || ''; }).slice(0, 2).join('').toUpperCase(); return '<span class="spk-av">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : esc(i)) + '</span>'; }
   function renderSpeakers(s, regs){
     $('thead').innerHTML = '<tr><th>Code</th><th>Speaker</th><th>Contact</th><th>Seated in</th><th>Status</th><th>Actions</th><th>Notes</th></tr>';
-    var q = query.toLowerCase();
+    var q = query.toLowerCase(), added = {};
+    regs.forEach(function(r){ if (r.status !== 'cancelled') added[spkKey(r.first_name + ' ' + r.last_name)] = r; });
+    var fromAgenda = agendaSpeakers().filter(function(a){ return !added[a.key] && (!q || (a.name + ' ' + a.title).toLowerCase().indexOf(q) > -1); });
+    var agendaByKey = {}; agendaSpeakers().forEach(function(a){ agendaByKey[a.key] = a; });
     var list = regs.filter(function(r){ return !q || [r.code, r.first_name + ' ' + r.last_name, r.company || '', r.email].join(' ').toLowerCase().indexOf(q) > -1; })
       .sort(function(a, b){ return (a.status === 'cancelled') - (b.status === 'cancelled') || b.created_at.localeCompare(a.created_at); });
     shown = list; $('csvBtn').textContent = 'Download spreadsheet (' + list.length + ')';
-    var intro = '<div class="spk-intro"><p><b>Speakers sitting in on a session.</b> They don’t use one of the ' + (s.team_capacity || s.capacity) + ' paid seats and they aren’t in the Crew list or Chat. Add them here, then seat them in <b>Seating</b>.</p><button type="button" class="solid" id="spkAddBtn">+ Add speaker</button></div>';
     var box = $('spkIntro'); if (!box){ box = document.createElement('div'); box.id = 'spkIntro'; $('summary').parentNode.insertBefore(box, $('summary')); }
-    box.innerHTML = intro;
-    if (!list.length){ $('rows').innerHTML = '<tr><td colspan="7" class="empty">No speakers added yet. Click “+ Add speaker” above.</td></tr>'; return; }
-    $('rows').innerHTML = list.map(function(r){
-      var off = r.status === 'cancelled', b = [];
-      if (!off){ b.push('<button data-act="email-spk">' + (r.agenda_link_sent_at ? 'Email app link again' : 'Email app link') + '</button>'); b.push('<button data-act="edit">Edit info</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
+    box.innerHTML = '<div class="spk-intro"><p><b>Speakers sitting in on a session.</b> Everyone on your agenda is listed here. Click <b>Add to seating</b> and they show up in <b>Seating</b>, ready to place. They don\u2019t use one of the ' + (s.team_capacity || s.capacity) + ' paid seats and they aren\u2019t in the Crew list or Chat.</p><button type="button" class="ghost" id="spkAddBtn">+ Add someone not on the agenda</button></div>';
+    var rowsA = list.map(function(r){
+      var off = r.status === 'cancelled', b = [], ag = agendaByKey[spkKey(r.first_name + ' ' + r.last_name)];
+      if (!off){ b.push(r.email ? '<button data-act="email-spk">' + (r.agenda_link_sent_at ? 'Email app link again' : 'Email app link') + '</button>' : '<button data-act="edit">Add email to send app</button>'); if (r.email) b.push('<button data-act="edit">Edit info</button>'); b.push('<button class="danger" data-act="cancel">Remove from seating</button>'); }
       else b.push('<button data-act="paid">Add back</button>');
       return '<tr data-id="' + r.id + '"' + (off ? ' class="dim"' : '') + '>' +
         '<td data-l="Code"><span class="code">' + esc(r.code) + '</span></td>' +
-        '<td data-l="Speaker"><div class="name">' + esc(r.first_name) + ' ' + esc(r.last_name) + '</div>' + (r.company ? '<div class="sub co">' + esc(r.company) + '</div>' : '') + '<div class="sub">Added ' + short(r.created_at) + '</div></td>' +
-        '<td data-l="Contact"><a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a><div><a href="tel:' + esc((r.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a></div></td>' +
+        '<td data-l="Speaker"><div class="spk-who">' + spkAv(r.first_name + ' ' + r.last_name, r.photo_url || (ag && ag.photo)) + '<div><div class="name">' + esc(r.first_name) + ' ' + esc(r.last_name) + '</div>' + (r.company ? '<div class="sub co">' + esc(r.company) + '</div>' : '') + (ag ? '<div class="sub">Speaking: ' + esc(ag.talks.join('; ')) + '</div>' : '') + '</div></div></td>' +
+        '<td data-l="Contact">' + (r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '<span class="sub">No email yet</span>') + (r.phone ? '<div><a href="tel:' + esc((r.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a></div>' : '') + '</td>' +
         '<td data-l="Seated in">' + (off ? '' : spkSeats(r)) + '</td>' +
-        '<td data-l="Status"><span class="pill ' + (off ? 'cancelled' : 'speaker') + '">' + (off ? 'Removed' : 'Speaker · no seat used') + '</span>' +
+        '<td data-l="Status"><span class="pill ' + (off ? 'cancelled' : 'speaker') + '">' + (off ? 'Removed' : 'In seating \u00b7 no seat used') + '</span>' +
           (!off ? '<div class="sub" style="margin-top:6px">' + (r.agenda_link_sent_at ? 'App link sent ' + short(r.agenda_link_sent_at) : 'No app link sent') + '</div>' : '') + '</td>' +
         '<td data-l="Actions"><div class="acts">' + b.join('') + '</div></td>' +
         '<td data-l="Notes"><textarea class="notes" rows="1" placeholder="Add a note" aria-label="Notes for ' + esc(r.code) + '">' + esc(r.notes || '') + '</textarea></td></tr>';
-    }).join('');
+    });
+    var rowsB = fromAgenda.map(function(a){
+      return '<tr class="spk-todo">' +
+        '<td data-l="Code"><span class="sub">From agenda</span></td>' +
+        '<td data-l="Speaker"><div class="spk-who">' + spkAv(a.name, a.photo) + '<div><div class="name">' + esc(a.name) + '</div>' + (a.title ? '<div class="sub co">' + esc(a.title) + '</div>' : '') + '<div class="sub">Speaking: ' + esc(a.talks.join('; ')) + '</div></div></div></td>' +
+        '<td data-l="Contact"><span class="sub">Not needed to seat them</span></td>' +
+        '<td data-l="Seated in"><span class="sub">Not in seating</span></td>' +
+        '<td data-l="Status"><span class="pill expired">On the agenda only</span></td>' +
+        '<td data-l="Actions"><div class="acts"><button class="pay" data-spkadd="' + esc(a.key) + '">Add to seating</button></div></td><td></td></tr>';
+    });
+    if (!rowsA.length && !rowsB.length){ $('rows').innerHTML = '<tr><td colspan="7" class="empty">No speakers on the agenda yet. Add them in Agenda, or click \u201c+ Add someone not on the agenda\u201d.</td></tr>'; return; }
+    $('rows').innerHTML = rowsA.join('') + (rowsB.length ? '<tr class="spk-sep"><td colspan="7">On the agenda, not in seating yet (' + rowsB.length + ')</td></tr>' + rowsB.join('') : '');
     $('updated').textContent = 'Updated ' + az(new Date().toISOString(), { hour:'numeric', minute:'2-digit' }) + ' AZ';
   }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-spkadd]'); if (!b) return;
+    var a = agendaSpeakers().filter(function(x){ return x.key === b.dataset.spkadd; })[0]; if (!a) return;
+    var parts = a.name.split(/\s+/); b.disabled = true;
+    api('team-speaker-add', { first_name:parts[0], last_name:parts.slice(1).join(' '), company:a.title, photo_url:a.photo }).then(function(r){
+      if (!r.ok){ b.disabled = false; toast('That didn\u2019t save. Try again.'); return; }
+      toast(parts[0] + ' is in Seating now. Seat them in the session they\u2019re sitting in on.'); load();
+    });
+  });
   document.addEventListener('click', function(e){
     if (e.target.closest('#spkAddBtn')){ document.querySelectorAll('#spkForm [data-s]').forEach(function(i){ i.value = ''; }); $('spkApp').checked = false; $('spkStatus').textContent = ''; $('spkBox').hidden = false; document.querySelector('#spkForm [data-s]').focus(); }
     if (e.target.closest('#spkClose') || e.target.id === 'spkBox') $('spkBox').hidden = true;
   });
   $('spkSave').addEventListener('click', function(){
     var v = {}; document.querySelectorAll('#spkForm [data-s]').forEach(function(i){ v[i.dataset.s] = i.value.trim(); });
-    if (!v.first_name || !v.last_name || !/^\S+@\S+\.\S+$/.test(v.email)){ $('spkStatus').textContent = 'Add their first name, last name and email.'; return; }
+    if (!v.first_name || !v.last_name || (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) || ($('spkApp').checked && !v.email)){ $('spkStatus').textContent = 'Add their first and last name' + ($('spkApp').checked ? ', and an email to send the app.' : '.'); return; }
     v.send_app = $('spkApp').checked; this.disabled = true; var btn = this;
     api('team-speaker-add', v).then(function(r){
       btn.disabled = false;
@@ -1467,7 +1507,7 @@
     });
   }
   function stRender(){
-    var L = stLayout(), seated = stSeatedIds(L), total = stPeople().length;
+    var L = stLayout(), total = stPeople().length, seated = stPeople().filter(function(p){ return L.assign[p.id]; });
     var cap = L.tables.reduce(function(a, t){ return a + t.seats; }, 0);
     var aud = stAud(), audTxt = aud.indexOf('local') > -1 && aud.indexOf('paid') > -1 ? 'Paid + local guests' : aud.indexOf('local') > -1 ? 'Local guests' : 'Paid guests';
     $('stStat').innerHTML = '<span class="aud-pill">' + audTxt + '</span> ' + (L.tables.length ? '<b>' + seated.length + '</b> of ' + total + ' seated · ' + L.tables.length + ' tables · ' + cap + ' seats' + (total - seated.length ? ' · <b style="color:#b3261e">' + (total - seated.length) + ' not seated</b>' : ' · everyone has a seat ✓') : '');
@@ -1488,7 +1528,7 @@
         var ang = (n - 1) / t.seats * 2 * Math.PI - Math.PI / 2, x = 95 + 76 * Math.cos(ang), y = 95 + 76 * Math.sin(ang);
         var id = stOccupant(L, t.no, n), p = id && st.byId[id];
         if (p){ filled++; names.push(esc(p.name.split(' ')[0] + ' ' + (p.name.split(' ').slice(1).join(' ')[0] || '') + '.')); }
-        seatsHtml += '<button type="button" class="st-seat' + (p ? ' on' : '') + (p && p.role ? ' host' : '') + (st.sel && st.sel.id === id && id ? ' sel' : '') + (st.sel && !p ? ' drop' : '') +
+        seatsHtml += '<button type="button" class="st-seat' + (p ? ' on' : '') + (p && p.role ? ' host' : '') + (p && p.track === 'speaker' ? ' spk' : '') + (st.sel && st.sel.id === id && id ? ' sel' : '') + (st.sel && !p ? ' drop' : '') +
           '"' + (row ? '' : ' style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px"') + ' data-seat="' + t.no + ':' + n + '" title="' + (p ? esc(p.name) : 'Seat ' + n + ' (empty)') + '">' +
           (p ? (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(stInit(p))) : n) + '</button>';
       }
