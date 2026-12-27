@@ -420,6 +420,8 @@
   .sess-list .day{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#8a8378; margin:14px 0 4px; }
   .sess-list .spk-check{ margin:0; padding:8px 4px; }
   .sess-list .spk-check small{ color:#8a8378; }
+  .sess-list .spk-check.full{ opacity:.55; cursor:not-allowed; }
+  .sess-list .spk-check.full .full-note{ color:#a2453a; }
   .spk-check{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:15px; }
   .spk-check input{ width:18px; height:18px; margin-top:2px; accent-color:var(--navy); }
   .lp-sec{ margin:0 0 28px; border:1px solid var(--line); border-left:6px solid var(--c); background:var(--bg); padding:18px 22px 6px; }
@@ -941,18 +943,32 @@
   function addSpeaker(v){ return act('00000000-0000-0000-0000-000000000000', 'add_speaker', JSON.stringify(v)); }
   // session picker: tick one or more sessions a speaker is sitting in on
   var sessDone = null;
-  function sessOpen(name, checked, btnLabel, done){
+  function sessOpen(name, checked, btnLabel, done, rid){
+    $('sessList').innerHTML = '<p class="mail-help">Loading sessions\u2026</p>';
+    $('sessTitle').textContent = 'Which sessions is ' + name + ' sitting in on?';
+    $('sessSave').textContent = btnLabel; $('sessSave').disabled = true; $('sessStatus').textContent = '';
+    sessDone = done; $('sessBox').hidden = false;
+    // count seats per session so full sessions can be grayed out
+    api('team-seating', {}).then(function(d){ sessDraw(checked, (d && d.ok) ? d : null, rid); }, function(){ sessDraw(checked, null, rid); });
+  }
+  function sessDraw(checked, seat, rid){
+    var cap = {}, used = {}, mine = {};
+    if (seat){
+      (seat.tables || []).forEach(function(t){ cap[t.session] = (cap[t.session] || 0) + (+t.seats || 0); });
+      (seat.assignments || []).forEach(function(a){ used[a.session] = (used[a.session] || 0) + 1; if (rid && a.id === rid) mine[a.session] = 1; });
+    }
     var html = '';
     ((s_guide().days) || []).forEach(function(d){
       var items = (d.items || []).filter(function(it){ return it.id; }); if (!items.length) return;
       html += '<div class="day">' + esc(d.label || '') + '</div>' + items.map(function(it){
-        return '<label class="spk-check"><input type="checkbox" value="' + esc(it.id) + '"' + (checked.indexOf(it.id) > -1 ? ' checked' : '') + '><span>' + esc(it.title || 'Untitled') + (it.time ? '<br><small>' + esc(it.time) + '</small>' : '') + '</span></label>';
+        var full = cap[it.id] > 0 && (used[it.id] || 0) >= cap[it.id] && !mine[it.id];
+        var on = !full && checked.indexOf(it.id) > -1;
+        return '<label class="spk-check' + (full ? ' full' : '') + '"><input type="checkbox" value="' + esc(it.id) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '><span>' + esc(it.title || 'Untitled') + (it.time ? '<br><small>' + esc(it.time) + '</small>' : '') +
+          (full ? '<br><small class="full-note">All ' + cap[it.id] + ' seats are filled. Add a seat or table in Seating first.</small>' : '') + '</span></label>';
       }).join('');
     });
     $('sessList').innerHTML = html || '<p class="mail-help">Add sessions in Agenda first.</p>';
-    $('sessTitle').textContent = 'Which sessions is ' + name + ' sitting in on?';
-    $('sessSave').textContent = btnLabel; $('sessSave').disabled = false; $('sessStatus').textContent = '';
-    sessDone = done; $('sessBox').hidden = false;
+    $('sessSave').disabled = false;
   }
   function spkSessionNames(r){
     var ids = r.speaker_sessions; if (!ids) return '';
@@ -2034,7 +2050,7 @@
       var ag = agendaSpeakers().filter(function(x){ return x.key === spkKey(r.first_name + ' ' + r.last_name); })[0];
       sessOpen(r.first_name, r.speaker_sessions || (ag ? ag.ids : []), 'Save sessions', function(ids){
         return act(r.id, 'sessions', JSON.stringify(ids)).then(function(x){ if (!x || !x.ok) return false; toast('Sessions saved'); load(); return true; });
-      });
+      }, r.id);
       return;
     }
     if (a==='email-confirm'){ mail(r, 'paid', function(){ act(id,'emailed').then(function(){ toast('Marked as sent'); load(); }); }); return; }
