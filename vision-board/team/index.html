@@ -404,6 +404,15 @@
   .mail-wrap.page .st-side{ top:120px; }
   .track-row{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:0 0 16px; }
   .track-row .track-switch{ margin:0; }
+  .pill.speaker{ background:#f6efe1; color:#8a6d2f; }
+  .spk-intro{ background:var(--stone); padding:18px 22px; margin:0 0 18px; display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .spk-intro p{ margin:0; max-width:760px; line-height:1.5; }
+  .spk-seats{ margin:0; padding:0; list-style:none; font-size:14px; line-height:1.5; }
+  .spk-seats li b{ color:var(--navy); }
+  .spk-seats li.no{ color:var(--warm); }
+  .st-spk-h{ margin-top:14px !important; padding-top:10px; border-top:1px solid var(--line); }
+  .spk-check{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:15px; }
+  .spk-check input{ width:18px; height:18px; margin-top:2px; accent-color:var(--navy); }
   .lp-sec{ margin:0 0 28px; border:1px solid var(--line); border-left:6px solid var(--c); background:var(--bg); padding:18px 22px 6px; }
   .lp-sec[hidden]{ display:none; }
   .lp-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 18px; }
@@ -541,7 +550,7 @@
     <input class="search" id="search" type="search" placeholder="Search name, company, code, email or phone">
   </div>
   <table>
-    <thead><tr><th>Code</th><th>Guest</th><th>Contact</th><th>Mailing address</th><th>Status</th><th>Actions</th><th>Notes</th></tr></thead>
+    <thead id="thead"><tr><th>Code</th><th>Guest</th><th>Contact</th><th>Mailing address</th><th>Status</th><th>Actions</th><th>Notes</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
 </main>
@@ -642,6 +651,21 @@
     </div>
     <p class="mail-help">Changing the email changes where Jennifer’s emails and their personal link go. Their seat, payment and code stay the same.</p>
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" class="solid" id="editSave">Save changes</button><span class="mail-help" id="editStatus" style="margin:0"></span></div>
+  </div>
+</div>
+<div class="mail-wrap" id="spkBox" hidden>
+  <div class="mail" role="dialog" aria-modal="true" aria-labelledby="spkTitle" style="max-width:640px">
+    <div class="mail-head"><h2 id="spkTitle">Add a speaker</h2><button type="button" class="ghost" id="spkClose">Close</button></div>
+    <p class="mail-help">For a speaker who is sitting in on a session. They don’t use one of the paid seats, aren’t in the Crew list or Chat, and never get payment emails. After you add them, seat them in <b>Seating</b> like anyone else.</p>
+    <div class="ag-grid" id="spkForm">
+      <label class="fld">First name<input data-s="first_name" autocomplete="off"></label>
+      <label class="fld">Last name<input data-s="last_name" autocomplete="off"></label>
+      <label class="fld wide">Title or company (optional)<input data-s="company" autocomplete="off" placeholder="Author, Gratitudeology"></label>
+      <label class="fld">Email<input data-s="email" type="email" autocomplete="off"></label>
+      <label class="fld">Phone (optional)<input data-s="phone" autocomplete="off" inputmode="tel" maxlength="14" placeholder="(480) 555-0123"></label>
+    </div>
+    <label class="spk-check"><input type="checkbox" id="spkApp"><span>Give them the event app too<br><small class="mail-help" style="margin:0">They’d see the schedule, venue and their table, but not the Crew list or Chat. You can send it later from their row.</small></span></label>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button type="button" class="solid" id="spkSave">Add speaker</button><span class="mail-help" id="spkStatus" style="margin:0"></span></div>
   </div>
 </div>
 <div class="mail-wrap page" id="seatBox" hidden>
@@ -758,8 +782,9 @@
   var pw = '';
   try { pw = sessionStorage.getItem('vbTeamPw') || ''; } catch(e){}
   var data = null, filter = 'all', query = '', track = 'paid';
-  try { track = sessionStorage.getItem('vbTrack') === 'local' ? 'local' : 'paid'; } catch(e){}
+  try { track = { local:'local', speaker:'speaker' }[sessionStorage.getItem('vbTrack')] || 'paid'; } catch(e){}
   function isLocal(r){ return r.track === 'local'; }
+  function isSpeaker(r){ return r.track === 'speaker'; }
 
   function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(function(){ el.classList.remove('on'); }, 2600); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -798,10 +823,17 @@
   function render(){
     var s = data.settings, allRegs = data.registrations, L = track === 'local';
     var regs = allRegs.filter(function(r){ return (r.track || 'paid') === track; });
-    var nPaid = allRegs.filter(function(r){ return !isLocal(r); }).length, nLocal = allRegs.filter(isLocal).length;
-    $('trackSwitch').innerHTML = '<button type="button" data-track="paid" aria-pressed="' + !L + '">Paid guests <span>' + nPaid + '</span></button>' +
+    var nPaid = allRegs.filter(function(r){ return !isLocal(r) && !isSpeaker(r); }).length, nLocal = allRegs.filter(isLocal).length;
+    var nSpk = allRegs.filter(function(r){ return isSpeaker(r) && r.status !== 'cancelled'; }).length, S = track === 'speaker';
+    $('trackSwitch').innerHTML = '<button type="button" data-track="paid" aria-pressed="' + (!L && !S) + '">Paid guests <span>' + nPaid + '</span></button>' +
       '<button type="button" data-track="local" aria-pressed="' + L + '">Local guests <span>' + nLocal + '</span></button>' +
+      '<button type="button" data-track="speaker" aria-pressed="' + S + '">Speakers <span>' + nSpk + '</span></button>' +
       (L ? '<span class="track-link">Sign-up page: <a href="' + SITE + '/vision-board/local" target="_blank" rel="noopener">schumacherliving.com/vision-board/local</a></span>' : '');
+    var GUEST_HEAD = '<tr><th>Code</th><th>Guest</th><th>Contact</th><th>Mailing address</th><th>Status</th><th>Actions</th><th>Notes</th></tr>';
+    ['summary','seatLimit','tabs'].forEach(function(id){ $(id).style.display = S ? 'none' : ''; });
+    if (S) return renderSpeakers(s, regs);
+    if ($('spkIntro')) $('spkIntro').innerHTML = '';
+    $('thead').innerHTML = GUEST_HEAD;
     if (L) return renderLocal(s, regs);
     var count = function(st){ return regs.filter(function(r){ return r.status===st; }).length; };
     var paid = count('paid'), pend = count('pending'), wait = count('waitlist');
@@ -876,6 +908,57 @@
     }).join('');
     $('updated').textContent = 'Updated ' + az(new Date().toISOString(), { hour:'numeric', minute:'2-digit' }) + ' AZ';
   }
+
+  // ---- Speakers: sit in on sessions without a paid seat ----
+  function spkSeats(r){
+    var out = [];
+    ((s_guide().days) || []).forEach(function(d){ (d.items || []).forEach(function(it){
+      var a = (r.seats || []).filter(function(x){ return x.session === it.id; })[0];
+      if (a) out.push('<li><b>' + esc(a.label || ('Table ' + a.table)) + '</b> · ' + esc((d.label || '').split(',')[0] + ', ' + (it.title || '')) + '</li>');
+    }); });
+    return out.length ? '<ul class="spk-seats">' + out.join('') + '</ul>' : '<ul class="spk-seats"><li class="no">Not seated yet. Open Seating to give them a seat.</li></ul>';
+  }
+  function s_guide(){ return (data.settings.guide || {}); }
+  function renderSpeakers(s, regs){
+    $('thead').innerHTML = '<tr><th>Code</th><th>Speaker</th><th>Contact</th><th>Seated in</th><th>Status</th><th>Actions</th><th>Notes</th></tr>';
+    var q = query.toLowerCase();
+    var list = regs.filter(function(r){ return !q || [r.code, r.first_name + ' ' + r.last_name, r.company || '', r.email].join(' ').toLowerCase().indexOf(q) > -1; })
+      .sort(function(a, b){ return (a.status === 'cancelled') - (b.status === 'cancelled') || b.created_at.localeCompare(a.created_at); });
+    shown = list; $('csvBtn').textContent = 'Download spreadsheet (' + list.length + ')';
+    var intro = '<div class="spk-intro"><p><b>Speakers sitting in on a session.</b> They don’t use one of the ' + (s.team_capacity || s.capacity) + ' paid seats and they aren’t in the Crew list or Chat. Add them here, then seat them in <b>Seating</b>.</p><button type="button" class="solid" id="spkAddBtn">+ Add speaker</button></div>';
+    var box = $('spkIntro'); if (!box){ box = document.createElement('div'); box.id = 'spkIntro'; $('summary').parentNode.insertBefore(box, $('summary')); }
+    box.innerHTML = intro;
+    if (!list.length){ $('rows').innerHTML = '<tr><td colspan="7" class="empty">No speakers added yet. Click “+ Add speaker” above.</td></tr>'; return; }
+    $('rows').innerHTML = list.map(function(r){
+      var off = r.status === 'cancelled', b = [];
+      if (!off){ b.push('<button data-act="email-spk">' + (r.agenda_link_sent_at ? 'Email app link again' : 'Email app link') + '</button>'); b.push('<button data-act="edit">Edit info</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
+      else b.push('<button data-act="paid">Add back</button>');
+      return '<tr data-id="' + r.id + '"' + (off ? ' class="dim"' : '') + '>' +
+        '<td data-l="Code"><span class="code">' + esc(r.code) + '</span></td>' +
+        '<td data-l="Speaker"><div class="name">' + esc(r.first_name) + ' ' + esc(r.last_name) + '</div>' + (r.company ? '<div class="sub co">' + esc(r.company) + '</div>' : '') + '<div class="sub">Added ' + short(r.created_at) + '</div></td>' +
+        '<td data-l="Contact"><a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a><div><a href="tel:' + esc((r.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a></div></td>' +
+        '<td data-l="Seated in">' + (off ? '' : spkSeats(r)) + '</td>' +
+        '<td data-l="Status"><span class="pill ' + (off ? 'cancelled' : 'speaker') + '">' + (off ? 'Removed' : 'Speaker · no seat used') + '</span>' +
+          (!off ? '<div class="sub" style="margin-top:6px">' + (r.agenda_link_sent_at ? 'App link sent ' + short(r.agenda_link_sent_at) : 'No app link sent') + '</div>' : '') + '</td>' +
+        '<td data-l="Actions"><div class="acts">' + b.join('') + '</div></td>' +
+        '<td data-l="Notes"><textarea class="notes" rows="1" placeholder="Add a note" aria-label="Notes for ' + esc(r.code) + '">' + esc(r.notes || '') + '</textarea></td></tr>';
+    }).join('');
+    $('updated').textContent = 'Updated ' + az(new Date().toISOString(), { hour:'numeric', minute:'2-digit' }) + ' AZ';
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#spkAddBtn')){ document.querySelectorAll('#spkForm [data-s]').forEach(function(i){ i.value = ''; }); $('spkApp').checked = false; $('spkStatus').textContent = ''; $('spkBox').hidden = false; document.querySelector('#spkForm [data-s]').focus(); }
+    if (e.target.closest('#spkClose') || e.target.id === 'spkBox') $('spkBox').hidden = true;
+  });
+  $('spkSave').addEventListener('click', function(){
+    var v = {}; document.querySelectorAll('#spkForm [data-s]').forEach(function(i){ v[i.dataset.s] = i.value.trim(); });
+    if (!v.first_name || !v.last_name || !/^\S+@\S+\.\S+$/.test(v.email)){ $('spkStatus').textContent = 'Add their first name, last name and email.'; return; }
+    v.send_app = $('spkApp').checked; this.disabled = true; var btn = this;
+    api('team-speaker-add', v).then(function(r){
+      btn.disabled = false;
+      if (!r.ok){ $('spkStatus').textContent = 'That didn’t save. Try again.'; return; }
+      $('spkBox').hidden = true; toast(v.first_name + ' added as a speaker' + (v.send_app ? ' and the app link is on its way' : '') + '. Seat them in Seating.'); load();
+    });
+  });
 
   function renderLocal(s, regs){
     var count = function(st){ return regs.filter(function(r){ return r.status===st; }).length; };
@@ -1354,7 +1437,8 @@
   }
   // who can be seated in this session: follows the session's "Who sees this" checkboxes; Jennifer & Natalie always
   function stAud(){ var x = st.sessions.filter(function(z){ return z.id === st.cur; })[0]; return x ? x.audience : ['paid']; }
-  function stPeople(){ var a = stAud(); return st.people.filter(function(p){ return p.role || a.indexOf(p.track || 'paid') > -1; }); }
+  function stPeople(){ var a = stAud(); return st.people.filter(function(p){ return p.track !== 'speaker' && (p.role || a.indexOf(p.track || 'paid') > -1); }); }
+  function stSpeakers(){ return st.people.filter(function(p){ return p.track === 'speaker'; }); }
   function stInit(p){ return String(p.name || '?').split(/\s+/).map(function(w){ return w[0] || ''; }).slice(0,2).join('').toUpperCase(); }
   function stLayout(){ return st.layouts[st.cur] || (st.layouts[st.cur] = { tables:[], assign:{} }); }
   function stSeatedIds(L){ return Object.keys(L.assign); }
@@ -1419,7 +1503,9 @@
       (st.sel ? '<div class="st-hint">Seating <b>' + esc(st.byId[st.sel.id].name) + '</b>: tap an empty seat' + (L.assign[st.sel.id] ? ' to move them, or a filled seat to swap' : '') + '. <a href="#" data-st="unsel">Cancel</a></div>' : '') +
       '<div class="st-wrap"><div class="st-map' + (classroom ? ' classroom' : '') + '">' + map + '</div>' +
       '<div class="st-side"><h3>Not seated (' + stPeople().filter(function(p){ return !L.assign[p.id]; }).length + ')</h3><input id="stQ" placeholder="Search" value="' + esc(st.q) + '">' +
-      '<div class="st-people">' + (unseated.length ? unseated.map(function(p){ return stPersonBtn(p, 'pick'); }).join('') : '<p class="mail-help">' + (q ? 'No match.' : 'Everyone has a seat. ✓') + '</p>') + '</div></div></div>';
+      '<div class="st-people">' + (unseated.length ? unseated.map(function(p){ return stPersonBtn(p, 'pick'); }).join('') : '<p class="mail-help">' + (q ? 'No match.' : 'Everyone has a seat. ✓') + '</p>') +
+      (function(){ var sp = stSpeakers().filter(function(p){ return !L.assign[p.id]; }); return sp.length ? '<h3 class="st-spk-h">Speakers (' + sp.length + ')</h3><p class="mail-help" style="margin:0 0 6px">Only seat a speaker in the sessions they’re sitting in on.</p>' + sp.map(function(p){ return stPersonBtn(p, 'pick'); }).join('') : ''; })() +
+      '</div></div></div>';
     var qi = $('stQ'); if (qi && st._focusQ){ qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); st._focusQ = false; }
   }
   // every session's seating with full names: .csv for spreadsheets, and a printable chart for the event coordinator
@@ -1464,7 +1550,7 @@
   }
   function stPersonBtn(p, kind){
     return '<button type="button" class="st-person' + (st.sel && st.sel.id === p.id ? ' sel' : '') + '" data-' + kind + '="' + esc(p.id) + '"><span class="pav">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(stInit(p))) + '</span><span>' + esc(p.name) +
-      (p.role ? ' <b style="color:#b8995a;font-size:11px">' + (p.role === 'host' ? 'HOST' : p.role === 'team' ? 'TEAM' : 'COHOST') + '</b>' : (p.track === 'local' ? ' <b style="color:#5a7d5a;font-size:11px">LOCAL</b>' : '')) + '<small>' + esc([p.company, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')) + '</small></span></button>';
+      (p.role ? ' <b style="color:#b8995a;font-size:11px">' + (p.role === 'host' ? 'HOST' : p.role === 'team' ? 'TEAM' : 'COHOST') + '</b>' : (p.track === 'local' ? ' <b style="color:#5a7d5a;font-size:11px">LOCAL</b>' : p.track === 'speaker' ? ' <b style="color:#8a6d2f;font-size:11px">SPEAKER</b>' : '')) + '<small>' + esc([p.company, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')) + '</small></span></button>';
   }
   function stClosePop(){ var p = document.querySelector('.st-pop'); if (p) p.remove(); }
   function stPop(anchor, html){
