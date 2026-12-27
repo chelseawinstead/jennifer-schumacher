@@ -1623,7 +1623,7 @@
   document.addEventListener('input', function(e){
     if (!e.target.closest('.st-pop') || e.target.tagName !== 'INPUT') return;
     var q = e.target.value.toLowerCase(), L = stLayout(), box = e.target.closest('.st-pop').querySelector('.st-people');
-    box.innerHTML = stPeople().filter(function(p){ return !L.assign[p.id] && (!q || p.name.toLowerCase().indexOf(q) > -1); }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>';
+    box.innerHTML = stPeople().concat(stSpeakers()).filter(function(p){ return !L.assign[p.id] && (!q || p.name.toLowerCase().indexOf(q) > -1); }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>';
   });
   document.addEventListener('click', function(e){
     var b = e.target.closest('.st-pop [data-popick]'); if (!b) return;
@@ -1684,7 +1684,7 @@
         pop2.dataset.id = occ; return;
       }
       var pop3 = stPop(t, '<h4>Seat ' + sn + ' · ' + esc((L.tables.filter(function(x){ return x.no === tn; })[0].label) || 'Table ' + tn) + '</h4><input placeholder="Search name" style="font:inherit;font-size:14px;padding:8px 10px;border:1px solid #cfcbc2;margin-bottom:6px"><div class="st-people">' +
-        (stPeople().filter(function(p){ return !L.assign[p.id]; }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>') + '</div>');
+        (stPeople().concat(stSpeakers()).filter(function(p){ return !L.assign[p.id]; }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>') + '</div>');
       pop3.dataset.t = tn; pop3.dataset.n = sn;
     }
   });
