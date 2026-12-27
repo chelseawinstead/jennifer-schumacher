@@ -1487,6 +1487,8 @@
   function stAud(){ var x = st.sessions.filter(function(z){ return z.id === st.cur; })[0]; return x ? x.audience : ['paid']; }
   function stPeople(){ var a = stAud(); return st.people.filter(function(p){ return p.track !== 'speaker' && (p.role || a.indexOf(p.track || 'paid') > -1); }); }
   function stSpeakers(){ return st.people.filter(function(p){ return p.track === 'speaker'; }); }
+  // seat pop-up order: Jennifer and Natalie first, then speakers, then guests
+  function stPickList(){ var pp = stPeople(); return pp.filter(function(p){ return p.role; }).concat(stSpeakers(), pp.filter(function(p){ return !p.role; })); }
   function stInit(p){ return String(p.name || '?').split(/\s+/).map(function(w){ return w[0] || ''; }).slice(0,2).join('').toUpperCase(); }
   function stLayout(){ return st.layouts[st.cur] || (st.layouts[st.cur] = { tables:[], assign:{} }); }
   function stSeatedIds(L){ return Object.keys(L.assign); }
@@ -1625,7 +1627,7 @@
   document.addEventListener('input', function(e){
     if (!e.target.closest('.st-pop') || e.target.tagName !== 'INPUT') return;
     var q = e.target.value.toLowerCase(), L = stLayout(), box = e.target.closest('.st-pop').querySelector('.st-people');
-    box.innerHTML = stPeople().concat(stSpeakers()).filter(function(p){ return !L.assign[p.id] && (!q || p.name.toLowerCase().indexOf(q) > -1); }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>';
+    box.innerHTML = stPickList().filter(function(p){ return !L.assign[p.id] && (!q || p.name.toLowerCase().indexOf(q) > -1); }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>';
   });
   document.addEventListener('click', function(e){
     var b = e.target.closest('.st-pop [data-popick]'); if (!b) return;
@@ -1686,7 +1688,7 @@
         pop2.dataset.id = occ; return;
       }
       var pop3 = stPop(t, '<h4>Seat ' + sn + ' · ' + esc((L.tables.filter(function(x){ return x.no === tn; })[0].label) || 'Table ' + tn) + '</h4><input placeholder="Search name" style="font:inherit;font-size:14px;padding:8px 10px;border:1px solid #cfcbc2;margin-bottom:6px"><div class="st-people">' +
-        (stPeople().concat(stSpeakers()).filter(function(p){ return !L.assign[p.id]; }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>') + '</div>');
+        (stPickList().filter(function(p){ return !L.assign[p.id]; }).map(function(p){ return stPersonBtn(p, 'popick'); }).join('') || '<p class="mail-help">No one left to seat.</p>') + '</div>');
       pop3.dataset.t = tn; pop3.dataset.n = sn;
     }
   });
