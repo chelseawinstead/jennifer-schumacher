@@ -924,6 +924,7 @@
     return out.length ? '<ul class="spk-seats">' + out.join('') + '</ul>' : '<ul class="spk-seats"><li class="no">Not seated yet. Open Seating to give them a seat.</li></ul>';
   }
   function s_guide(){ return (data.settings.guide || {}); }
+  function addSpeaker(v){ return act('00000000-0000-0000-0000-000000000000', 'add_speaker', JSON.stringify(v)); }
   // speakers Jennifer already put on the agenda (name, title, photo), one entry per person with the sessions they speak at
   function spkClean(n){ return String(n || '').replace(/^[^:]{1,25}:\s*/, '').replace(/[.\s]+$/, '').trim(); }
   function spkKey(n){ return spkClean(n).toLowerCase().replace(/["“”']/g, '').replace(/\s+/g, ' '); }
@@ -980,8 +981,8 @@
     var b = e.target.closest('[data-spkadd]'); if (!b) return;
     var a = agendaSpeakers().filter(function(x){ return x.key === b.dataset.spkadd; })[0]; if (!a) return;
     var parts = a.name.split(/\s+/); b.disabled = true;
-    api('team-speaker-add', { first_name:parts[0], last_name:parts.slice(1).join(' '), company:a.title, photo_url:a.photo }).then(function(r){
-      if (!r.ok){ b.disabled = false; toast('That didn\u2019t save. Try again.'); return; }
+    addSpeaker({ first_name:parts[0], last_name:parts.slice(1).join(' '), company:a.title, photo_url:a.photo }).then(function(r){
+      if (!r || !r.ok){ b.disabled = false; toast('That didn\u2019t save. Try again.'); return; }
       toast(parts[0] + ' is in Seating now. Seat them in the session they\u2019re sitting in on.'); load();
     });
   });
@@ -993,10 +994,11 @@
     var v = {}; document.querySelectorAll('#spkForm [data-s]').forEach(function(i){ v[i.dataset.s] = i.value.trim(); });
     if (!v.first_name || !v.last_name || (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) || ($('spkApp').checked && !v.email)){ $('spkStatus').textContent = 'Add their first and last name' + ($('spkApp').checked ? ', and an email to send the app.' : '.'); return; }
     v.send_app = $('spkApp').checked; this.disabled = true; var btn = this;
-    api('team-speaker-add', v).then(function(r){
+    addSpeaker(v).then(function(r){
       btn.disabled = false;
-      if (!r.ok){ $('spkStatus').textContent = 'That didn’t save. Try again.'; return; }
-      $('spkBox').hidden = true; toast(v.first_name + ' added as a speaker' + (v.send_app ? ' and the app link is on its way' : '') + '. Seat them in Seating.'); load();
+      if (!r || !r.ok){ $('spkStatus').textContent = r && r.error === 'email' ? 'That email doesn’t look right.' : 'That didn’t save. Try again.'; return; }
+      $('spkBox').hidden = true; toast(v.first_name + ' added. Seat them in Seating.');
+      load().then(function(){ if (!v.send_app) return; var g = data.registrations.filter(function(x){ return x.id === r.id; })[0]; if (g) mail(g, 'speaker'); });
     });
   });
 
@@ -1058,9 +1060,13 @@
                ['local_confirm','Local: confirmed + app link','Sent automatically when a local guest signs up and gets a spot (or accepts an offered spot). Includes their personal app link.'],
                ['local_waitlist','Local: waitlist','Sent automatically when a local guest signs up after all spots are taken.'],
                ['local_offer','Local: spot opened up','Sent when the team offers a waitlisted local guest a spot. The link lets them accept before the deadline you set when you offer the spot.']];
+
   var mailState = null;
   function setMailFields(m){ $('mSubject').value = m.subject; $('mHeading').value = m.heading; $('mBody').value = m.body; }
   function mail(r, kind, onSent, undoOffer){
+    // a speaker's app link goes out as the agenda email, with wording written for speakers (no Crew list or Chat)
+    var tplOverride;
+    if (kind === 'speaker'){ tplOverride = (data.settings.email_templates || {}).speaker; kind = 'agenda'; }
     mailState = { r:r, kind:kind, onSent:onSent, undoOffer:!!undoOffer };
     var connected = data.settings.mailer_connected;
     $('mTo').textContent = r.first_name + ' ' + r.last_name + ' <' + r.email + '>';
@@ -1070,7 +1076,7 @@
     $('mHelp').textContent = (kind==='hold'||kind==='offer' ? 'The payment details box and “View my payment details” button are added below your message automatically. ' : '') +
       (connected ? 'Edit anything for just this guest, then send.' : 'Edit anything you like, then open it in your email to send it.');
     $('mailBox').hidden = false;
-    api('team-email-render', { id:r.id, kind:kind }).then(function(m){
+    api('team-email-render', { id:r.id, kind:kind, template:tplOverride }).then(function(m){
       if (!m.ok){ toast('Couldn’t load that email. Refresh and try again.'); return; }
       setMailFields(m); $('mBody').scrollTop = 0; (connected ? $('mSend') : $('mGmail')).focus();
     });
@@ -1884,6 +1890,10 @@
   function openEdit(r){
     editId = r.id; $('editSub').textContent = r.code + ' \u00b7 ' + r.first_name + ' ' + r.last_name; $('editStatus').textContent = '';
     document.querySelectorAll('#editForm [data-e]').forEach(function(el){ el.value = r[el.dataset.e] || ''; });
+    // speakers only need a name; email is just for sending the app, and there's no mailing address
+    var spk = isSpeaker(r);
+    ['street','street2','city','state'].forEach(function(k){ document.querySelector('#editForm [data-e="' + k + '"]').closest('.fld').style.display = spk ? 'none' : ''; });
+    $('editTitle').textContent = spk ? 'Edit speaker' : 'Edit guest';
     $('editBox').hidden = false; document.querySelector('#editForm [data-e]').focus();
   }
   function fmtPhone(v){ var d = String(v || '').replace(/\D/g, ''); if (d.charAt(0) === '1') d = d.slice(1); d = d.slice(0, 10);
@@ -1963,9 +1973,11 @@
     if (a==='email-loffer'){ mail(r, 'local_offer'); return; }
     if (a==='email-lconfirm'){ mail(r, 'local_confirm'); return; }
     if (a==='email-lwait'){ mail(r, 'local_waitlist'); return; }
+    if (a==='email-spk'){ mail(r, 'speaker'); return; }
     if (a==='email-confirm'){ mail(r, 'paid', function(){ act(id,'emailed').then(function(){ toast('Marked as sent'); load(); }); }); return; }
 
-    if (a==='cancel' && !confirm((r.status==='waitlist' ? 'Remove ' + who + ' from the waitlist?' : 'Cancel ' + who + '’s ' + (isLocal(r) ? 'spot? It opens up on the local sign-up page right away.' : 'seat? It will open up on the public page right away.')))) return;
+    if (a==='cancel' && isSpeaker(r)){ if (!confirm('Remove ' + r.first_name + ' ' + r.last_name + ' from seating? They come off any table they\u2019re seated at, and their app link stops working.')) return; }
+    else if (a==='cancel' && !confirm((r.status==='waitlist' ? 'Remove ' + who + ' from the waitlist?' : 'Cancel ' + who + '’s ' + (isLocal(r) ? 'spot? It opens up on the local sign-up page right away.' : 'seat? It will open up on the public page right away.')))) return;
     if (a==='unpaid' && !confirm('Undo the payment for ' + who + '? They’ll go back to a 24-hour hold.')) return;
     if (a==='offer' && !btn.dataset.hours){ askOfferHours(r, function(h, tpl){
       // the list may have refreshed while the pop-up was open, so click the row's current button, not the old one
@@ -1983,7 +1995,7 @@
         btn.disabled=false; return load();
       }
       if (!res.ok){ toast('That didn’t save. Refresh and try again.'); btn.disabled=false; return; }
-      var done = isLocal(r) ? { paid:'Marked confirmed', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Spot cancelled', extend:'Accept window extended 24 hours', offer:'Spot offered: they have ' + hours + ' hours to accept' }[a]
+      var done = isSpeaker(r) ? { paid:'Added back. Seat them again in Seating.', cancel:'Removed from seating' }[a] : isLocal(r) ? { paid:'Marked confirmed', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Spot cancelled', extend:'Accept window extended 24 hours', offer:'Spot offered: they have ' + hours + ' hours to accept' }[a]
         : { paid:'Marked paid', unpaid:'Moved back to awaiting payment', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Seat cancelled', extend:'Hold extended 24 hours', offer:'Seat offered: they have ' + hours + ' hours to pay' }[a];
       if (a==='offer' && offerTpl){
         // the offer is saved; now send the email she reviewed (deadline in the payment box comes from the saved offer)

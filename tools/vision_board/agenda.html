@@ -763,7 +763,8 @@
   // ---- render ----
   function render(){
     var g = data.guide || {}, me = data.me || {}, LOCAL = data.track === 'local';
-    document.body.classList.toggle('local', LOCAL);
+    // local guests and speakers don't get the Crew list, Chat or profile
+    document.body.classList.toggle('local', LOCAL || data.track === 'speaker');
     if (LOCAL){
       $('appTitle').innerHTML = 'Vision Board <em>Party</em>';
       $('appWhen').textContent = 'Saturday, January 9, 2027 \u00b7 2:00\u20136:00pm';
@@ -1336,7 +1337,7 @@
     if (this.dataset.hl) tagMarkSeen();
   });
   function feedPoll(){
-    if (!R || !data || document.hidden || data.track === 'local') return;
+    if (!R || !data || document.hidden || data.track === 'local' || data.track === 'speaker') return;
     post('feed-poll', { r:R, since:pollSince }).then(function(d){
       if (!d.ok) return;
       var first = pollSince === null; pollSince = d.now;
