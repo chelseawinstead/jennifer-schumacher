@@ -829,7 +829,9 @@
     var s = data.settings, allRegs = data.registrations, L = track === 'local';
     var regs = allRegs.filter(function(r){ return (r.track || 'paid') === track; });
     var nPaid = allRegs.filter(function(r){ return !isLocal(r) && !isSpeaker(r); }).length, nLocal = allRegs.filter(isLocal).length;
-    var nSpk = allRegs.filter(function(r){ return isSpeaker(r) && r.status !== 'cancelled'; }).length, S = track === 'speaker';
+    var spkSeen = {}; allRegs.forEach(function(r){ if (isSpeaker(r) && r.status !== 'cancelled') spkSeen[spkKey(((r.first_name || '') + ' ' + (r.last_name || '')).trim())] = 1; });
+    try { agendaSpeakers().forEach(function(a){ spkSeen[spkKey(a.name)] = 1; }); } catch (e) {}
+    var nSpk = Object.keys(spkSeen).length, S = track === 'speaker';
     $('trackSwitch').innerHTML = '<button type="button" data-track="paid" aria-pressed="' + (!L && !S) + '">Paid guests <span>' + nPaid + '</span></button>' +
       '<button type="button" data-track="local" aria-pressed="' + L + '">Local guests <span>' + nLocal + '</span></button>' +
       '<button type="button" data-track="speaker" aria-pressed="' + S + '">Speakers <span>' + nSpk + '</span></button>' +
