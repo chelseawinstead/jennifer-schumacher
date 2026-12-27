@@ -416,6 +416,10 @@
   .spk-seats li.no{ color:var(--warm); }
   .st-seat.spk{ background:#8a6d2f !important; border-color:#8a6d2f !important; color:#fff; }
   .st-spk-h{ margin-top:14px !important; padding-top:10px; border-top:1px solid var(--line); }
+  .sess-list{ display:grid; gap:2px; max-height:52vh; overflow:auto; border-top:1px solid var(--line, #e6e1d8); margin-top:10px; }
+  .sess-list .day{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#8a8378; margin:14px 0 4px; }
+  .sess-list .spk-check{ margin:0; padding:8px 4px; }
+  .sess-list .spk-check small{ color:#8a8378; }
   .spk-check{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:15px; }
   .spk-check input{ width:18px; height:18px; margin-top:2px; accent-color:var(--navy); }
   .lp-sec{ margin:0 0 28px; border:1px solid var(--line); border-left:6px solid var(--c); background:var(--bg); padding:18px 22px 6px; }
@@ -673,6 +677,14 @@
     <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button type="button" class="solid" id="spkSave">Add speaker</button><span class="mail-help" id="spkStatus" style="margin:0"></span></div>
   </div>
 </div>
+<div class="mail-wrap" id="sessBox" hidden>
+  <div class="mail" role="dialog" aria-modal="true" aria-labelledby="sessTitle" style="max-width:560px">
+    <div class="mail-head"><h2 id="sessTitle">Which sessions?</h2><button type="button" class="ghost" id="sessClose">Close</button></div>
+    <p class="mail-help">Tick every session they’re sitting in on. They’ll show up in <b>Seating</b> for those sessions only, ready to place. Sessions they speak in are ticked for you.</p>
+    <div id="sessList" class="sess-list"></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button type="button" class="solid" id="sessSave">Add to seating</button><span class="mail-help" id="sessStatus" style="margin:0"></span></div>
+  </div>
+</div>
 <div class="mail-wrap page" id="seatBox" hidden>
   <div class="mail seat" role="dialog" aria-modal="true" aria-labelledby="seatTitle">
     <div class="mail-head"><h2 id="seatTitle">Assigned seating</h2><button type="button" class="ghost" id="seatClose">Close</button></div>
@@ -927,6 +939,33 @@
   }
   function s_guide(){ return (data.settings.guide || {}); }
   function addSpeaker(v){ return act('00000000-0000-0000-0000-000000000000', 'add_speaker', JSON.stringify(v)); }
+  // session picker: tick one or more sessions a speaker is sitting in on
+  var sessDone = null;
+  function sessOpen(name, checked, btnLabel, done){
+    var html = '';
+    ((s_guide().days) || []).forEach(function(d){
+      var items = (d.items || []).filter(function(it){ return it.id; }); if (!items.length) return;
+      html += '<div class="day">' + esc(d.label || '') + '</div>' + items.map(function(it){
+        return '<label class="spk-check"><input type="checkbox" value="' + esc(it.id) + '"' + (checked.indexOf(it.id) > -1 ? ' checked' : '') + '><span>' + esc(it.title || 'Untitled') + (it.time ? '<br><small>' + esc(it.time) + '</small>' : '') + '</span></label>';
+      }).join('');
+    });
+    $('sessList').innerHTML = html || '<p class="mail-help">Add sessions in Agenda first.</p>';
+    $('sessTitle').textContent = 'Which sessions is ' + name + ' sitting in on?';
+    $('sessSave').textContent = btnLabel; $('sessSave').disabled = false; $('sessStatus').textContent = '';
+    sessDone = done; $('sessBox').hidden = false;
+  }
+  function spkSessionNames(r){
+    var ids = r.speaker_sessions; if (!ids) return '';
+    var out = []; ((s_guide().days) || []).forEach(function(d){ (d.items || []).forEach(function(it){ if (ids.indexOf(it.id) > -1) out.push((d.label || '').split(',')[0] + ', ' + (it.title || '')); }); });
+    return '<div class="sub" style="margin-bottom:6px">Sitting in on: ' + (out.length ? esc(out.join('; ')) : 'no sessions yet') + '</div>';
+  }
+  document.addEventListener('click', function(e){ if (e.target.closest('#sessClose') || e.target.id === 'sessBox') $('sessBox').hidden = true; });
+  $('sessSave').addEventListener('click', function(){
+    var ids = Array.prototype.map.call(document.querySelectorAll('#sessList input:checked'), function(i){ return i.value; });
+    if (!ids.length){ $('sessStatus').textContent = 'Tick at least one session.'; return; }
+    this.disabled = true; var btn = this;
+    Promise.resolve(sessDone(ids)).then(function(ok){ btn.disabled = false; if (ok) $('sessBox').hidden = true; else $('sessStatus').textContent = 'That didn\u2019t save. Try again.'; });
+  });
   // speakers Jennifer already put on the agenda (name, title, photo), one entry per person with the sessions they speak at
   function spkClean(n){ return String(n || '').replace(/^[^:]{1,25}:\s*/, '').replace(/[.\s]+$/, '').trim(); }
   function spkKey(n){ return spkClean(n).toLowerCase().replace(/["“”']/g, '').replace(/\s+/g, ' '); }
@@ -935,7 +974,8 @@
     ((s_guide().days) || []).forEach(function(d){ (d.items || []).forEach(function(it){ (it.speakers || []).forEach(function(sp){
       var name = spkClean(sp.name); if (name.split(/\s+/).length < 2) return;   // skips entries that aren't a person, like "Non-profit"
       var k = spkKey(name), e = by[k];
-      if (!e){ e = by[k] = { key:k, name:name, title:sp.title || '', photo:sp.photo_url || '', talks:[] }; out.push(e); }
+      if (!e){ e = by[k] = { key:k, name:name, title:sp.title || '', photo:sp.photo_url || '', talks:[], ids:[] }; out.push(e); }
+      if (it.id) e.ids.push(it.id);
       e.talks.push((d.label || '').split(',')[0] + ', ' + (it.title || ''));
     }); }); });
     return out;
@@ -951,16 +991,16 @@
       .sort(function(a, b){ return (a.status === 'cancelled') - (b.status === 'cancelled') || b.created_at.localeCompare(a.created_at); });
     shown = list; $('csvBtn').textContent = 'Download spreadsheet (' + list.length + ')';
     var box = $('spkIntro'); if (!box){ box = document.createElement('div'); box.id = 'spkIntro'; $('summary').parentNode.insertBefore(box, $('summary')); }
-    box.innerHTML = '<div class="spk-intro"><p><b>Speakers sitting in on a session.</b> Everyone on your agenda is listed here. Click <b>Add to seating</b> and they show up in <b>Seating</b>, ready to place. They don\u2019t use one of the ' + (s.team_capacity || s.capacity) + ' paid seats and they aren\u2019t in the Crew list or Chat.</p><button type="button" class="ghost" id="spkAddBtn">+ Add someone not on the agenda</button></div>';
+    box.innerHTML = '<div class="spk-intro"><p><b>Speakers sitting in on a session.</b> Everyone on your agenda is listed here. Click <b>Add to seating</b>, tick the sessions they\u2019re sitting in on, and they show up in <b>Seating</b> for those sessions, ready to place. They don\u2019t use one of the ' + (s.team_capacity || s.capacity) + ' paid seats and they aren\u2019t in the Crew list or Chat.</p><button type="button" class="ghost" id="spkAddBtn">+ Add someone not on the agenda</button></div>';
     var rowsA = list.map(function(r){
       var off = r.status === 'cancelled', b = [], ag = agendaByKey[spkKey(r.first_name + ' ' + r.last_name)];
-      if (!off){ b.push(r.email ? '<button data-act="email-spk">' + (r.agenda_link_sent_at ? 'Email app link again' : 'Email app link') + '</button>' : '<button data-act="edit">Add email to send app</button>'); if (r.email) b.push('<button data-act="edit">Edit info</button>'); b.push('<button class="danger" data-act="cancel">Remove from seating</button>'); }
+      if (!off){ b.push(r.email ? '<button data-act="email-spk">' + (r.agenda_link_sent_at ? 'Email app link again' : 'Email app link') + '</button>' : '<button data-act="edit">Add email to send app</button>'); if (r.email) b.push('<button data-act="edit">Edit info</button>'); b.push('<button data-act="spk-sess">Change sessions</button>'); b.push('<button class="danger" data-act="cancel">Remove from seating</button>'); }
       else b.push('<button data-act="paid">Add back</button>');
       return '<tr data-id="' + r.id + '"' + (off ? ' class="dim"' : '') + '>' +
         '<td data-l="Code"><span class="code">' + esc(r.code) + '</span></td>' +
         '<td data-l="Speaker"><div class="spk-who">' + spkAv(r.first_name + ' ' + r.last_name, r.photo_url || (ag && ag.photo)) + '<div><div class="name">' + esc(r.first_name) + ' ' + esc(r.last_name) + '</div>' + (r.company ? '<div class="sub co">' + esc(r.company) + '</div>' : '') + (ag ? '<div class="sub">Speaking: ' + esc(ag.talks.join('; ')) + '</div>' : '') + '</div></div></td>' +
         '<td data-l="Contact">' + (r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '<span class="sub">No email yet</span>') + (r.phone ? '<div><a href="tel:' + esc((r.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a></div>' : '') + '</td>' +
-        '<td data-l="Seated in">' + (off ? '' : spkSeats(r)) + '</td>' +
+        '<td data-l="Seated in">' + (off ? '' : spkSessionNames(r) + spkSeats(r)) + '</td>' +
         '<td data-l="Status"><span class="pill ' + (off ? 'cancelled' : 'speaker') + '">' + (off ? 'Removed' : 'In seating \u00b7 no seat used') + '</span>' +
           (!off ? '<div class="sub" style="margin-top:6px">' + (r.agenda_link_sent_at ? 'App link sent ' + short(r.agenda_link_sent_at) : 'No app link sent') + '</div>' : '') + '</td>' +
         '<td data-l="Actions"><div class="acts">' + b.join('') + '</div></td>' +
@@ -982,11 +1022,15 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-spkadd]'); if (!b) return;
     var a = agendaSpeakers().filter(function(x){ return x.key === b.dataset.spkadd; })[0]; if (!a) return;
-    var parts = a.name.split(/\s+/); b.disabled = true;
+    var parts = a.name.split(/\s+/);
     var old = (data.registrations || []).filter(function(r){ return isSpeaker(r) && r.status === 'cancelled' && spkKey(r.first_name + ' ' + r.last_name) === a.key; })[0];
-    (old ? act(old.id, 'paid') : addSpeaker({ first_name:parts[0], last_name:parts.slice(1).join(' '), company:a.title, photo_url:a.photo })).then(function(r){
-      if (!r || !r.ok){ b.disabled = false; toast('That didn\u2019t save. Try again.'); return; }
-      toast(parts[0] + ' is in Seating now. Seat them in the session they\u2019re sitting in on.'); load();
+    sessOpen(parts[0], a.ids, 'Add to seating', function(ids){
+      var go = old ? act(old.id, 'paid').then(function(r){ return r && r.ok ? act(old.id, 'sessions', JSON.stringify(ids)) : r; })
+                   : addSpeaker({ first_name:parts[0], last_name:parts.slice(1).join(' '), company:a.title, photo_url:a.photo, sessions:ids });
+      return go.then(function(r){
+        if (!r || !r.ok) return false;
+        toast(parts[0] + ' is in Seating now, in ' + ids.length + (ids.length === 1 ? ' session.' : ' sessions.')); load(); return true;
+      });
     });
   });
   document.addEventListener('click', function(e){
@@ -1000,8 +1044,15 @@
     addSpeaker(v).then(function(r){
       btn.disabled = false;
       if (!r || !r.ok){ $('spkStatus').textContent = r && r.error === 'email' ? 'That email doesn’t look right.' : 'That didn’t save. Try again.'; return; }
-      $('spkBox').hidden = true; toast(v.first_name + ' added. Seat them in Seating.');
-      load().then(function(){ if (!v.send_app) return; var g = data.registrations.filter(function(x){ return x.id === r.id; })[0]; if (g) mail(g, 'speaker'); });
+      $('spkBox').hidden = true;
+      sessOpen(v.first_name, [], 'Add to seating', function(ids){
+        return act(r.id, 'sessions', JSON.stringify(ids)).then(function(x){
+          if (!x || !x.ok) return false;
+          toast(v.first_name + ' is in Seating now, in ' + ids.length + (ids.length === 1 ? ' session.' : ' sessions.'));
+          load().then(function(){ if (!v.send_app) return; var g = data.registrations.filter(function(y){ return y.id === r.id; })[0]; if (g) mail(g, 'speaker'); });
+          return true;
+        });
+      });
     });
   });
 
@@ -1487,7 +1538,7 @@
   // who can be seated in this session: follows the session's "Who sees this" checkboxes; Jennifer & Natalie always
   function stAud(){ var x = st.sessions.filter(function(z){ return z.id === st.cur; })[0]; return x ? x.audience : ['paid']; }
   function stPeople(){ var a = stAud(); return st.people.filter(function(p){ return p.track !== 'speaker' && (p.role || a.indexOf(p.track || 'paid') > -1); }); }
-  function stSpeakers(){ return st.people.filter(function(p){ return p.track === 'speaker'; }); }
+  function stSpeakers(){ return st.people.filter(function(p){ return p.track === 'speaker' && (!p.sessions || p.sessions.indexOf(st.cur) > -1); }); }
   // seat pop-up order: Jennifer and Natalie first, then speakers, then guests
   function stPickList(){ var pp = stPeople(); return pp.filter(function(p){ return p.role; }).concat(stSpeakers(), pp.filter(function(p){ return !p.role; })); }
   function stInit(p){ return String(p.name || '?').split(/\s+/).map(function(w){ return w[0] || ''; }).slice(0,2).join('').toUpperCase(); }
@@ -1979,6 +2030,13 @@
     if (a==='email-lconfirm'){ mail(r, 'local_confirm'); return; }
     if (a==='email-lwait'){ mail(r, 'local_waitlist'); return; }
     if (a==='email-spk'){ mail(r, 'speaker'); return; }
+    if (a==='spk-sess'){
+      var ag = agendaSpeakers().filter(function(x){ return x.key === spkKey(r.first_name + ' ' + r.last_name); })[0];
+      sessOpen(r.first_name, r.speaker_sessions || (ag ? ag.ids : []), 'Save sessions', function(ids){
+        return act(r.id, 'sessions', JSON.stringify(ids)).then(function(x){ if (!x || !x.ok) return false; toast('Sessions saved'); load(); return true; });
+      });
+      return;
+    }
     if (a==='email-confirm'){ mail(r, 'paid', function(){ act(id,'emailed').then(function(){ toast('Marked as sent'); load(); }); }); return; }
 
     if (a==='cancel' && isSpeaker(r)){ if (!confirm('Remove ' + r.first_name + ' ' + r.last_name + ' from seating? They come off any table they\u2019re seated at, and their app link stops working.')) return; }
