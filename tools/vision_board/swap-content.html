@@ -64,6 +64,16 @@
   @media (max-width:520px){ .vbs-hero .ttl{ font-size:38px; } }
   .vbp h1.vbs-h1{ text-align:center; font-size:clamp(19px, 5vw, 38px); white-space:nowrap; line-height:1.15; margin:0 0 26px; }
   .vbs-h2{ font-size:34px; margin:40px 0 4px; }
+  .vbs-wl{ background:var(--navy); margin:40px -40px 0; padding:34px 40px 30px; color:#fff; }
+  .vbs-wl .vbs-h2{ color:#fff; margin:0 0 4px; }
+  .vbs-wl .sub{ font-size:15px; color:#cdd6e2; margin:0; }
+  .vbs-wl .vbs-deck{ margin:20px 0 0; }
+  .vbs-wl .vbs-card{ border:0; border-top:4px solid #d6ba8c; box-shadow:0 14px 34px rgba(0,0,0,.25); }
+  .vbs-wl .vbs-count{ color:#d6ba8c; }
+  .vbs-wl .vbs-nav button{ background:transparent; border-color:#fff; color:#fff; }
+  .vbs-wl .vbs-empty{ color:#fff; border-color:rgba(255,255,255,.4); margin:20px 0 0; }
+  .vbs-mine{ display:inline-block; font-size:11px; letter-spacing:.2em; text-transform:uppercase; background:#faf5ec; color:#8a6a35; border:1px solid #d6ba8c; padding:6px 10px; margin-bottom:14px; }
+  @media (max-width:820px){ .vbs-wl{ margin:40px 0 0; padding:28px 18px 24px; } }
   @media (max-width:520px){ .vbs-card{ padding:26px 20px 20px; } .vbs-card .nm{ font-size:32px; } }
 </style>
 
@@ -92,13 +102,13 @@
     if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. We’ve emailed them their confirmation, so they’re all set. Thank you for passing it on!' : 'This seat-swap link isn’t active. If you need to pass on your seat, reach out to Jennifer.') + '</p>' + contact); return; }
     var html = '<h1 class="vbs-h1">' + n + ', we’re so sorry you can’t make it!</h1>' +
       '<div class="vbs-note"><b>Please note</b>You’re welcome to reach out to anyone on the waitlist below to see who’s available and would like your seat. You and the person taking your seat are responsible for coordinating the swap and paying for the seat between yourselves. Jennifer’s team can’t handle refunds or payments for swaps.</div>' +
-      '<p class="lede">Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
+      '<p class="lede">The easiest way to pass on your seat is to swap with someone on the waitlist below. Here’s how:</p>' +
       '<ol class="vbp-steps"><li><span>Flip through the waitlist below and reach out to anyone by text or call.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with…</b> on their card. That’s it! Your seat moves to them right away, and we’ll email them their confirmation.</span></li></ol>';
-    html += '<h2 class="vbs-h2">The waitlist</h2>';
+    html += '<section class="vbs-wl"><h2 class="vbs-h2">The waitlist</h2><p class="sub">Swipe or use the arrows to see everyone.</p>';
     if (!(d.people || []).length) html += '<p class="vbs-empty">No one is on the waitlist right now. Check back soon, or reach out to Jennifer.</p>';
     else html += '<div class="vbs-deck"><div class="vbs-track" id="vbsTrack">' + d.people.map(function(p){
       var loc = [p.city, p.state].filter(Boolean).join(', ');
-      return '<article class="vbs-card"><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + '</div>' +
+      return '<article class="vbs-card">' + (p.mine ? '<span class="vbs-mine">' + (p.paid_said ? 'Taking your seat · says they’ve paid you' : 'Taking your seat') + '</span>' : '') + '<div class="nm">' + esc(p.first_name + ' ' + p.last_name) + '</div>' +
         (p.company ? '<div class="co">' + esc(p.company) + '</div>' : '') + (loc ? '<div class="loc">' + esc(loc) + '</div>' : '') +
         (p.phone ? '<div class="num">' + esc(p.phone) + '</div><div class="vbs-row">' +
           '<a class="vbs-btn solid" href="sms:' + esc(tel(p.phone)) + '">' + ICON_TXT + 'Text</a>' +
@@ -106,6 +116,7 @@
         ('<button type="button" class="vbs-pick" data-pid="' + esc(p.pid) + '" data-name="' + esc(p.first_name + ' ' + p.last_name) + '">I swapped with ' + esc(p.first_name) + ' ✓</button>') + '</article>';
     }).join('') + '</div>' +
       (d.people.length > 1 ? '<div class="vbs-nav"><button type="button" id="vbsPrev" aria-label="Previous person">&#8592;</button><span class="vbs-count" id="vbsCount">1 of ' + d.people.length + '</span><button type="button" id="vbsNext" aria-label="Next person">&#8594;</button></div>' : '') + '</div>';
+    html += '</section>';
     show(html);
     deck();
   }

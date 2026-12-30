@@ -222,6 +222,39 @@ Deno.serve(async (req) => {
       return json(row.d, row.d.ok ? 200 : 409);
     }
 
+    // New-guest form for a seat swap (?k=<the paid guest's swap_invite>): someone not on the waitlist fills in their details
+    if (req.method === "GET" && action === "swap-join") {
+      const k = clean(url.searchParams.get("k"), 40);
+      if (!UUID.test(k)) return json({ ok: false }, 404);
+      const [row] = await sql`select vision_board.swap_join_page(${k}::uuid) as d`;
+      return json(row.d, row.d.ok ? 200 : 404);
+    }
+    if (req.method === "POST" && action === "swap-join") {
+      const b = await req.json().catch(() => ({}));
+      const k = clean(b.k, 40);
+      if (!UUID.test(k)) return json({ ok: false }, 404);
+      if (clean(b.website)) return json({ ok: true, ignored: true }); // honeypot
+      const f = {
+        first: clean(b.first_name, 80), last: clean(b.last_name, 80), email: clean(b.email, 160),
+        phone: clean(b.phone, 40), street: clean(b.street), street2: clean(b.street2),
+        city: clean(b.city, 80), state: clean(b.state, 40), zip: clean(b.zip, 12), company: clean(b.company, 120),
+      };
+      const missing = Object.entries(f).filter(([k2, v]) => k2 !== "street2" && !v).map(([k2]) => k2);
+      if (missing.length) return json({ ok: false, error: "missing", fields: missing }, 400);
+      if (!EMAIL.test(f.email)) return json({ ok: false, error: "email" }, 400);
+      if (f.phone.replace(/\D/g, "").length < 10) return json({ ok: false, error: "phone" }, 400);
+      const [row] = await sql`select vision_board.swap_join(${k}::uuid, ${f.first}, ${f.last}, ${f.email}, ${f.phone},
+        ${f.street}, ${f.street2}, ${f.city}, ${f.state}, ${f.zip}, ${f.company}) as d`;
+      return json(row.d, row.d.ok ? 200 : 409);
+    }
+    if (req.method === "POST" && action === "swap-join-paid") {
+      const b = await req.json().catch(() => ({}));
+      const k = clean(b.k, 40);
+      if (!UUID.test(k)) return json({ ok: false }, 404);
+      const [row] = await sql`select vision_board.swap_join_paid(${k}::uuid) as d`;
+      return json(row.d, row.d.ok ? 200 : 409);
+    }
+
     // Contact cards (.vcf). Served as a real file so iPhone/Android open their "Add contact" screen.
     //   ?action=vcard&host=1                  Jennifer (public info)
     //   ?action=vcard&r=<guest id>&p=<public_id>   one Crew member, with the viewer's private note
@@ -550,6 +583,9 @@ Deno.serve(async (req) => {
 
       if (action === "team-action" && req.method === "POST") {
         const [row] = await sql`select vision_board.team_action(${clean(b.id, 40)}::uuid, ${clean(b.action, 20)}, ${b.value == null ? null : clean(b.value, 2000)}) as r`;
+        // Complete swap: the new guest gets their swap confirmation (pay the other agent, plus their app link)
+        // @ts-ignore EdgeRuntime is provided by Supabase
+        if (row.r.ok && clean(b.action, 20) === "swap" && row.r.new_id && row.r.track === "paid") EdgeRuntime.waitUntil(sendKind(String(row.r.new_id), "swap_confirm", "team"));
         return json(row.r, row.r.ok ? 200 : 409);
       }
 

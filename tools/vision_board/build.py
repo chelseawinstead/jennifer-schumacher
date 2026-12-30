@@ -79,6 +79,15 @@ def main():
         body_open = nav[:nav.index(">", nav.index("<body")) + 1]
         f.write(sw_head + body_open + "\n" + sw + "\n" + footer[footer.index("</footer>") + len("</footer>"):].replace("</div>", "", 1))
 
+    # new-guest form for a seat swap: someone not on the waitlist takes a paid guest's seat (/vision-board/swap/new?k=...)
+    sn = open(os.path.join(HERE, "swapnew-content.html"), encoding="utf-8").read()
+    sn_head = fix_head(head, "https://www.schumacherliving.com/vision-board/swap/new", noindex=True)
+    sn_head = sn_head.replace('<base href="../">', '<base href="../../../">', 1)
+    sn_head = re.sub(r"<title>.*?</title>", "<title>Take a seat | Vision Board Crew</title>", sn_head, flags=re.S)
+    os.makedirs(os.path.join(out_dir, "swap", "new"), exist_ok=True)
+    with open(os.path.join(out_dir, "swap", "new", "index.html"), "w", encoding="utf-8") as f:
+        f.write(sn_head + body_open + "\n" + sn + "\n" + footer[footer.index("</footer>") + len("</footer>"):].replace("</div>", "", 1))
+
     # local guests' free sign-up page (Vision Board Party, Saturday only)
     loc = open(os.path.join(HERE, "local-content.html"), encoding="utf-8").read()
     loc_head = fix_head(head, "https://www.schumacherliving.com/vision-board/local", noindex=True)
