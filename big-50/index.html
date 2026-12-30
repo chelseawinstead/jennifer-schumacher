@@ -140,6 +140,8 @@
   .gift q{ display:block; font-family:var(--serif); font-style:italic; font-size:clamp(24px, 2.6vw, 33px); line-height:1.3; quotes:none; }
   .gift .btn.dark{ background:var(--pink); border-color:var(--pink); color:#0b0b0b; }
 
+  /* a photo waits for the party details, so an old one never flashes before Jennifer's new one */
+  .swap{ opacity:0; transition:opacity .35s; } .swap.on{ opacity:1; }
   /* venue */
   .venue{ display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:0; background:var(--black); color:#fff; }
   .venue-img{ position:relative; min-height:440px; overflow:hidden; }
@@ -275,7 +277,7 @@
     </div>
   </div>
   <div class="hero-photo">
-    <img src="/big-50/hero.jpg" alt="Jennifer on her kitchen counter with champagne and two big 50 balloons" width="666" height="1182">
+    <img id="heroPic" class="swap" src="/big-50/hero.jpg" alt="Jennifer on her kitchen counter with champagne and two big 50 balloons" width="666" height="1182">
     <div class="count" id="count" aria-live="off">
       <div class="kick">The countdown</div>
       <div class="units" id="units">
@@ -309,7 +311,7 @@
 </div>
 
 <section class="venue" id="venue" hidden>
-  <div class="venue-img"><img src="/big-50/venue.jpg" alt="Chateau Luxe at sunset" loading="lazy"></div>
+  <div class="venue-img"><img id="venuePic" class="swap" src="/big-50/venue.jpg" alt="The venue"></div>
   <div class="venue-copy">
     <div class="kick">The venue</div>
     <h2 id="vName">Chateau <span class="neon glow">Luxe</span></h2>
@@ -556,6 +558,13 @@
   // ---------- live details from Jennifer's team page ----------
   var P = null, FULL = false;
   function mapsQ(q){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+  function pic(id, u, alt){
+    var im = $(id), on = function(){ im.classList.add('on'); };
+    if (!u) return on();
+    im.onload = on; im.onerror = function(){ im.onerror = null; im.src = im.dataset.first; on(); };
+    im.dataset.first = im.getAttribute('src'); im.removeAttribute('width'); im.removeAttribute('height'); im.alt = alt; im.src = u;
+  }
+  setTimeout(function(){ if (!P){ pic('heroPic'); pic('venuePic'); } }, 3000);
   function venue(p){
     var has = p.location_name || p.location_address; $('venue').hidden = !has; if (!has) return;
     var nm = p.location_name || 'The venue', parts = nm.split(' ');
@@ -585,7 +594,7 @@
     $('plan').innerHTML = html; $('plan').hidden = !html;
   }
   fetch(API + '?action=info', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
-    if (!d.ok) return; var p = d.party; P = p; venue(p);
+    if (!d.ok) return; var p = d.party; P = p; venue(p); pic('heroPic', p.hero_photo, 'Jennifer'); pic('venuePic', p.venue_photo, p.location_name || 'The venue');
     $('date').textContent = p.date_label; $('time').textContent = p.time_label;
     $('fWhen').textContent = p.date_label; $('fWhenSm').textContent = p.time_label;
     if (p.starts_at){ startsAt = new Date(p.starts_at); tick(); }
@@ -616,7 +625,7 @@
     }
     // preview of the "You're on the list!" screen for Jennifer and Chelsea: /big-50?preview=yes (nothing is saved)
     if (new URLSearchParams(location.search).get('preview') === 'yes') location.replace('/big-50/confirmed?preview=yes');
-  }).catch(function(){});
+  }).catch(function(){ pic('heroPic'); pic('venuePic'); });
 
   // returning guest on this phone
   var R = stored();

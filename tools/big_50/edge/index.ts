@@ -476,6 +476,18 @@ Deno.serve(async (req) => {
           }
           p.gallery = out;
         }
+        // main, venue and link preview photos: "" goes back to the built-in picture; a failed upload stops the save so nothing is lost quietly
+        for (const k of ["hero_photo", "venue_photo", "share_photo"]) {
+          if (!(k in b)) continue;
+          if (!b[k] || isOurPhoto(b[k])) p[k] = b[k] || "";
+          else { const u = await uploadOne(b[k]); if (typeof u !== "string") return json({ ok: false, error: "photo" }, 400); p[k] = u; }
+        }
+        if ("share_text" in b) p.share_text = clean(b.share_text, 200);
+        if (b.starts_at && b.ends_at) {
+          const s = Date.parse(b.starts_at), e = Date.parse(b.ends_at);
+          if (isNaN(s) || isNaN(e) || e <= s) return json({ ok: false, error: "when" }, 400);
+          p.starts_at = new Date(s).toISOString(); p.ends_at = new Date(e).toISOString();
+        }
         if ("rsvp_closed" in b) p.rsvp_closed = bool(b.rsvp_closed);
         if (b.capacity !== undefined && b.capacity !== "" && !isNaN(parseInt(b.capacity, 10))) p.capacity = parseInt(b.capacity, 10);
         if (b.app_closes_at && !isNaN(Date.parse(b.app_closes_at))) p.app_closes_at = new Date(b.app_closes_at).toISOString();

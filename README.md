@@ -149,7 +149,7 @@ A phone-first app for confirmed (paid) guests: schedule with location and dress 
 
 ## Jennifer's Big 5-0 (private RSVP + party chat)
 
-- `/big-50`: the invite Jennifer texts. RSVP: attending (name, email, cell, mailing address, optional +1 name) or can't make it. noindex, not in the nav or sitemap. The link preview image is `big-50/og.jpg`.
+- `/big-50`: the invite Jennifer texts. RSVP: attending (name, email, cell, mailing address, optional +1 name) or can't make it. noindex, not in the nav or sitemap. The link preview photo and blurb come from the team page: `middleware.js` writes them into the tags for messaging apps only (default photo `big-50/og.jpg`).
 - `/big-50/party?r=<id>`: each guest's own page. Shows their RSVP (they can change it), date with add-to-calendar, location with directions, gift/charity link, and Chat (attending guests only; +1s don't get access).
 - `/big-50/team`: password-protected (its own password, separate from Vision Board's; stored hashed in big_50.settings). RSVP list with headcount incl. +1s, add/edit/remove guests, spreadsheet download with mailing addresses, Party details (location etc. update quietly, no email), Email guests (optional, from Jennifer's Gmail), Chat moderation. "Jennifer's party page" is her host account; "Preview as a guest" is a test account whose posts never reach real guests.
 

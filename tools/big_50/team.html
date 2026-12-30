@@ -217,11 +217,31 @@
         </fieldset>
         <fieldset>
           <legend>When</legend>
-          <div class="two">
-            <label class="f">Date<input id="sDate"></label>
-            <label class="f">Time<input id="sTime"></label>
+          <div class="three" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+            <label class="f">Party date<input type="date" id="sDay"></label>
+            <label class="f">Starts<input type="time" id="sStart"></label>
+            <label class="f">Ends<input type="time" id="sEnd"></label>
           </div>
-          <p class="help" style="margin:0">This is the wording guests see. The calendar invite uses Jan 27, 2027, 7–11pm Arizona time. Ask Chelsea if the date or time itself changes.</p>
+          <p class="help" style="margin:0">Arizona time. This runs the countdown, the "Add to calendar" button and when the automatic reminder emails go out.</p>
+          <p class="help" id="whenWarn" role="status" style="margin:0;color:#b3261e" hidden></p>
+          <div class="two">
+            <label class="f">Date, as guests read it<input id="sDate"></label>
+            <label class="f">Time, as guests read it<input id="sTime"></label>
+          </div>
+          <p class="help" style="margin:0">These fill in on their own when you change the date or time above. You can reword them.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Photos</legend>
+          <div class="hotel-row" data-pic="hero"></div>
+          <div class="hotel-row" data-pic="venue"></div>
+          <input type="file" id="picFile" accept="image/*" hidden>
+        </fieldset>
+        <fieldset>
+          <legend>Link preview</legend>
+          <p class="help" style="margin:0">What people see when the invite link is texted. Links you already sent usually keep the old preview.</p>
+          <div class="hotel-row" data-pic="share"></div>
+          <label class="f">Blurb under the link<textarea id="sShare" maxlength="200" style="min-height:60px"></textarea></label>
+          <p class="help" style="margin:-6px 0 0">Keep it short. Some phones show only the photo and title.</p>
         </fieldset>
         <fieldset>
           <legend>Dress</legend>
@@ -630,8 +650,73 @@
     $('sCharityAbout').value = p.charity_about || ''; cLinks = (p.charity_links || []).map(function(l){ return Object.assign({}, l); }); drawCLinks();
     hotels = (p.hotels || []).map(function(h){ return Object.assign({}, h); }); drawHotels();
     drivers = (p.drivers || []).map(function(d){ return Object.assign({}, d); }); drawDrivers();
+    pics = { hero:p.hero_photo || '', venue:p.venue_photo || '', share:p.share_photo || '' }; drawPics(); $('sShare').value = p.share_text || '';
+    var a = azParts(p.starts_at), z = azParts(p.ends_at); $('sDay').value = a[0]; $('sStart').value = a[1]; $('sEnd').value = z[1]; whenWas = whenKey(); whenWarn();
     gallery = (p.gallery || []).slice(0, 6); while (gallery.length < 6) gallery.push(null); drawGallery();
   }
+
+  // main, venue and link preview photos; blank means the built-in picture
+  var PICS = { hero:{ name:'Main photo', where:'Top of the invite page. A tall photo works best.', std:'/big-50/hero.jpg', max:2000 },
+    venue:{ name:'Venue photo', where:'Invite page and party app. A wide photo works best.', std:'/big-50/venue.jpg', max:2000 },
+    share:{ name:'Link preview photo', where:'Cropped to a wide rectangle, keeping the middle.', std:'/big-50/og.jpg', crop:[1200, 630] } };
+  var pics = {}, picKey = '';
+  function drawPics(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pic]'), function(el){
+      var k = el.dataset.pic, d = PICS[k];
+      el.innerHTML = '<div class="top"><b>' + d.name + '</b></div><div class="hphoto"><img src="' + esc(pics[k] || d.std) + '" alt="">' +
+        '<span><button class="ghost" type="button" data-p="set" style="padding:7px 12px">Replace photo</button>' +
+        (pics[k] ? ' <button class="ghost" type="button" data-p="std" style="padding:7px 12px">Use the original</button>' : '') + '</span></div><p class="help" style="margin:0">' + d.where + '</p>';
+    });
+  }
+  document.querySelector('#tab-details').addEventListener('click', function(e){
+    var b = e.target.closest('[data-p]'); if (!b) return; picKey = b.closest('[data-pic]').dataset.pic;
+    if (b.dataset.p === 'std'){ pics[picKey] = ''; drawPics(); $('savedMsg').textContent = 'Press Save party details to use the original photo.'; return; }
+    $('picFile').click();
+  });
+  $('picFile').addEventListener('change', function(){
+    var f = this.files && this.files[0], d = PICS[picKey], k = picKey; this.value = ''; if (!f) return;
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function(){
+      var W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+      if (d.crop){
+        var s = Math.max(d.crop[0] / W, d.crop[1] / H), cw = d.crop[0] / s, ch = d.crop[1] / s; c.width = d.crop[0]; c.height = d.crop[1];
+        x.drawImage(img, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+      } else {
+        var r = Math.min(1, d.max / Math.max(W, H)); c.width = Math.round(W * r); c.height = Math.round(H * r); x.drawImage(img, 0, 0, c.width, c.height);
+      }
+      URL.revokeObjectURL(url); pics[k] = c.toDataURL('image/jpeg', 0.84); drawPics();
+      $('savedMsg').textContent = 'Photo added. Press Save party details to use it.';
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); $('savedMsg').textContent = 'That photo didn\u2019t open. Try a JPG or a screenshot of it.'; };
+    img.src = url;
+  });
+
+  // the real date and time, always Arizona (UTC-7, no daylight saving); an end at or before the start means after midnight
+  var AZ = '-07:00', whenWas = '';
+  function azParts(iso){ var d = new Date(new Date(iso).getTime() - 7 * 36e5).toISOString(); return [d.slice(0, 10), d.slice(11, 16)]; }
+  function readWhen(){
+    var day = $('sDay').value, a = $('sStart').value, b = $('sEnd').value; if (!day || !a || !b) return null;
+    var s = new Date(day + 'T' + a + ':00' + AZ), e = new Date(day + 'T' + b + ':00' + AZ); if (e <= s) e = new Date(e.getTime() + 864e5);
+    return { s:s, e:e };
+  }
+  function clock(t){ var h = +t.slice(0, 2); return (h % 12 || 12) + ':' + t.slice(3, 5) + (h < 12 ? 'am' : 'pm'); }
+  function whenKey(){ return [$('sDay').value, $('sStart').value, $('sEnd').value].join('|'); }
+  function whenWarn(){
+    var w = readWhen(), m = '';
+    if (!w) m = 'Pick a date, a start time and an end time.';
+    else if (whenKey() !== whenWas){
+      if (w.s < new Date()) m = 'That date and time has already passed.';
+      else if ($('sCloses').value && new Date($('sCloses').value + 'T23:59:00' + AZ) < w.e) m = 'The Photo Booth closes before the party ends. Change that date under Settings first.';
+    }
+    $('whenWarn').textContent = m; $('whenWarn').hidden = !m; return m;
+  }
+  ['sDay', 'sStart', 'sEnd'].forEach(function(id){
+    $(id).addEventListener('change', function(){
+      if (id === 'sDay' && $('sDay').value) $('sDate').value = new Date($('sDay').value + 'T12:00:00Z').toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric', timeZone:'UTC' });
+      if (id !== 'sDay' && $('sStart').value && $('sEnd').value) $('sTime').value = clock($('sStart').value) + ' \u2013 ' + clock($('sEnd').value);
+      whenWarn();
+    });
+  });
 
   // the three "vibe" boxes on the invite page
   function drawVibe(list){
@@ -748,15 +833,19 @@
     img.src = url;
   });
   $('saveDetails').addEventListener('click', function(){
-    var btn = this; btn.disabled = true; $('savedMsg').textContent = '';
+    var btn = this, bad = whenWarn(); if (bad){ $('savedMsg').textContent = 'Not saved. Under When: ' + bad; return; }
+    var w = readWhen(), moved = whenKey() !== whenWas;
+    if (moved && !confirm('Move the party to ' + $('sDate').value + ', ' + $('sTime').value + '?\n\nThe countdown, calendar button and reminder emails will all move too. Guests are not told automatically.')) return;
+    btn.disabled = true; $('savedMsg').textContent = '';
     var closes = $('sCloses').value ? $('sCloses').value + 'T23:59:00-07:00' : null;
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
+      hero_photo:pics.hero, venue_photo:pics.venue, share_photo:pics.share, share_text:$('sShare').value, starts_at:moved ? w.s.toISOString() : undefined, ends_at:moved ? w.e.toISOString() : undefined,
       banner:$('sBanner').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 8), vibe:readVibe(),
       charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, charity_about:$('sCharityAbout').value, charity_links: cLinks.filter(function(l){ return (l.url || '').trim(); }), rsvp_closed:$('sClosed').checked, capacity:$('sCap').value, app_closes_at:closes,
       dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }) })
     .then(function(d){
-      btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = 'That didn’t save. Try again.'; return; }
+      btn.disabled = false; if (!d.ok){ $('savedMsg').textContent = d.error === 'photo' ? 'That photo didn’t upload, so nothing was saved. Try again or use another photo.' : 'That didn’t save. Try again.'; return; }
       D = d; fillDetails.done = false; render(); $('savedMsg').textContent = 'Saved. Guests see the update now.';
     }).catch(function(){ btn.disabled = false; });
   });

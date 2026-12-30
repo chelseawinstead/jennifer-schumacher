@@ -480,7 +480,7 @@
   <header class="cover"><div class="wrap">
     <div class="brand">YOU'RE INVITED</div>
     <h1>Jennifer's <em>Big 5-0</em></h1>
-    <div class="when">Wednesday, January 27, 2027</div>
+    <div class="when" id="gateWhen"></div>
   </div></header>
   <div class="wrap">
     <div class="state" id="gateState"></div>
@@ -693,6 +693,7 @@
   }
   function showGate(d){
     $('app').hidden = true; $('gate').hidden = false;
+    fetch(API + '?action=info', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(i){ if (i.ok) $('gateWhen').textContent = i.party.date_label; }).catch(function(){});
     $('gateState').innerHTML = d.reason === 'offline'
       ? '<h2>Can\u2019t connect</h2><p class="help">Check your connection and try again.</p>'
       : '<h2>We couldn\u2019t find your party page</h2><p class="help">That link may be incomplete. We can email you a fresh one.</p>';
@@ -743,7 +744,7 @@
 
     // Where
     var hasLoc = p.location_name || p.location_address;
-    $('venuePic').innerHTML = hasLoc ? '<img src="/big-50/venue.jpg" alt="" style="display:block;width:calc(100% + 40px);margin:-20px -20px 18px;aspect-ratio:16/10;object-fit:cover">' : '';
+    $('venuePic').innerHTML = hasLoc ? '<img src="' + esc(p.venue_photo || '/big-50/venue.jpg') + '" alt="" style="display:block;width:calc(100% + 40px);margin:-20px -20px 18px;aspect-ratio:16/10;object-fit:cover">' : '';
     $('aboutBlk').innerHTML = p.details ? '<div class="lbl">The party</div><div class="about">' + esc(p.details) + '</div>' : '';
     $('whereCard').innerHTML = '<div class="lbl">Where</div>' + (hasLoc
       ? '<div class="big">' + esc(p.location_name || p.location_address) + '</div>' + (p.location_name && p.location_address ? '<div class="sm">' + esc(p.location_address) + '</div>' : '') +
