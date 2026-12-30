@@ -169,6 +169,7 @@ with c as (
   select r.id, row_number() over (partition by lower(r.email) order by r.created_at desc) rn
     from vision_board.registrations r
    where r.track = 'paid' and r.status in ('expired','cancelled') and r.paid_at is null
+     and coalesce(r.notes,'') !~* 'can.?t make it'  -- people who told us they can't come stay cancelled
      and not exists (select 1 from vision_board.registrations x where x.track = 'paid' and lower(x.email) = lower(r.email) and x.status in ('paid','pending','waitlist','not_invited'))
 )
 update vision_board.registrations r set status = 'waitlist', hold_expires_at = null,
