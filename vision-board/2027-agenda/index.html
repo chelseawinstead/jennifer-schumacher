@@ -406,7 +406,8 @@
   .ci-seat .big{ display:flex; justify-content:center; align-items:baseline; gap:18px; margin:6px 0 2px; font-family:'Cormorant Garamond',serif; color:var(--navy); }
   .ci-seat .big b{ font-weight:500; font-size:46px; line-height:1; }
   .ci-seat .big span{ font-size:26px; color:#8a6d2f; }
-  .ci-seat .for{ font-size:14px; color:var(--muted); margin-top:4px; }
+  .ci-seat .for{ font-size:14px; color:var(--muted); margin-top:4px; text-wrap:balance; }
+  .ci-seat .for.loc{ margin-top:1px; font-size:13px; letter-spacing:.04em; }
   .ci-seat .with{ font-size:14px; color:var(--ink, #14181d); margin-top:8px; line-height:1.45; }
   .sheet{ background:var(--paper); width:100%; max-width:640px; max-height:92vh; overflow:auto; padding:22px max(18px, env(safe-area-inset-left, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)); border-radius:14px 14px 0 0; }
   .sheet-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
@@ -1540,7 +1541,7 @@
     var item = null; ((data.guide && data.guide.days) || []).forEach(function(d){ (d.items || []).forEach(function(x){ if (x.id === t.session) item = x; }); });
     var mates = (t.mates || []).map(function(m){ return typeof m === 'string' ? m : (m && m.name) || ''; }).filter(Boolean).map(function(n){ return n.split(' ')[0]; });
     return '<div class="ci-seat"><div class="k">Your seat</div><div class="big"><b>' + esc(t.label || ('Table ' + t.table)) + '</b>' + (t.seat ? '<span>Seat ' + esc(t.seat) + '</span>' : '') + '</div>' +
-      (item && item.title ? '<div class="for">for ' + esc(item.title) + (item.location ? ' · ' + esc(item.location) : '') + '</div>' : '') +
+      (item && item.title ? '<div class="for">' + esc(item.title) + '</div>' + (item.location ? '<div class="for loc">' + esc(item.location) + '</div>' : '') : '') +
       (mates.length ? '<div class="with">Sitting with ' + esc(mates.slice(0, 4).join(', ')) + (mates.length > 4 ? ' and ' + (mates.length - 4) + ' more' : '') + '</div>' : '') + '</div>';
   }
   function ciTable(it){ var t = it && it.item && (data.seats || []).filter(function(x){ return x.session === it.item; })[0]; return t ? (t.label || ('Table ' + t.table)) : ''; }
