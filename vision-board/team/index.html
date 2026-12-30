@@ -206,6 +206,12 @@
   .ag-send b{ font-weight:500; }
   .ag-tabs{ margin-bottom:14px; }
   #agSendBar[hidden], #agTabs[hidden]{ display:none; }
+  .ag-daytabs{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 18px; }
+  .ag-daytabs button{ font:15px var(--sans, inherit); padding:10px 16px; border:1px solid #d6d2c8; background:#fff; color:#14181d; cursor:pointer; display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+  .ag-daytabs button small{ font-size:11px; letter-spacing:.06em; color:#9a968d; }
+  .ag-daytabs button[aria-pressed="true"]{ background:#002349; border-color:#002349; color:#fff; }
+  .ag-daytabs button[aria-pressed="true"] small{ color:#9fb0c2; }
+  .ag-daytabs .ag-daynew{ border-style:dashed; color:#55585c; justify-content:center; }
   .ag-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
   .ag-grid .wide{ grid-column:1/-1; }
   .ag-day{ border:1px solid var(--rule, var(--line)); border-left:6px solid var(--c, var(--line)); background:var(--bg, #fff); padding:14px 16px; margin-bottom:20px; }
@@ -1527,7 +1533,13 @@
 
   // ---- event agenda editor ----
   var SITE = 'https://www.schumacherliving.com';
-  var ag = null, agTab = 'schedule', agDirty = false;
+  var agSetupAsked = false, agSetupData = null;
+  var ag = null, agTab = 'schedule', agDirty = false, agDay = 0;
+  // event days from the Setup tab (first day to last day), used for the day tabs
+  function agSetupD(){ return (typeof su !== 'undefined' && su && su.d) || agSetupData; }
+  function agSetupDays(){ var sd = agSetupD(), u = sd && sd.setup || {}; if (!u.start_date) return [];
+    var out = [], d = new Date(u.start_date + 'T12:00:00Z'), end = new Date((u.end_date || u.start_date) + 'T12:00:00Z');
+    for (var k = 0; d <= end && k < 7; k++){ out.push(d.toISOString().slice(0,10)); d = new Date(d.getTime() + 864e5); } return out; }
   function agTabs(){
     var T = [['schedule','Schedule'],['host','Jennifer\u2019s card'],['venue','Venue & welcome'],['settings','App settings']];
     $('agTabs').innerHTML = T.map(function(t){ return '<button type="button" data-agt="'+t[0]+'" aria-pressed="'+(agTab===t[0])+'">'+t[1]+'</button>'; }).join('');
@@ -1549,7 +1561,19 @@
     var h = '';
     if (agTab === 'schedule'){
       h += '<p class="mail-help">Each line is one block of the weekend. Location and dress code are optional, and show as small tags under the title. Use “+ Add speaker” to show a speaker’s photo, bio and links under that line.</p>';
-      (ag.days||[]).forEach(function(d, di){
+      if (!agSetupD() && !agSetupAsked){ agSetupAsked = true; api('team-setup').then(function(r){ if (r && r.ok){ agSetupData = r; if (agTab === 'schedule') agRender(); } }); }
+      var days_ = ag.days || []; if (agDay >= days_.length) agDay = Math.max(0, days_.length - 1);
+      var have = days_.map(function(d){ return agDayIso(d.label); });
+      h += '<div class="ag-daytabs" role="tablist">' + days_.map(function(d, di){
+          var short = String(d.label || ('Day ' + (di + 1))).replace(/^([A-Za-z]+),\s*([A-Za-z]{3})[a-z]*\s+/, '$1, $2 ');
+          return '<button type="button" role="tab" data-agday="' + di + '" aria-pressed="' + (di === agDay) + '">' + esc(short) + '<small>' + (d.items||[]).length + ' item' + ((d.items||[]).length === 1 ? '' : 's') + '</small></button>';
+        }).join('') +
+        agSetupDays().filter(function(iso){ return have.indexOf(iso) < 0; }).map(function(iso){
+          return '<button type="button" class="ag-daynew" data-agday-add="' + iso + '" title="This day is in Setup but not on the agenda yet">+ ' + esc(agDayLabel(iso)) + '</button>';
+        }).join('') +
+        '<button type="button" class="ag-daynew" data-ag="add-day">+ Add a day</button></div>';
+      days_.forEach(function(d, di){
+        if (di !== agDay) return;
         var DC = [['#2c5aa0','#f1f5fb','#d9e3f2'], ['#b8995a','#fbf7ee','#ece0c6'], ['#2f6b4f','#f1f7f3','#d5e6dc'], ['#7a4a7e','#f8f2f8','#e8d9e9']][di % 4];
         h += '<div class="ag-day" style="--c:' + DC[0] + ';--bg:' + DC[1] + ';--rule:' + DC[2] + '"><div class="ag-day-head">' + '<label class="fld ag-dayfld">Day<span class="ag-daypick"><input data-p="days.'+di+'.label" value="'+esc(d.label||'')+'" placeholder="Pick a date" readonly data-agdaypick="'+di+'"><input type="date" class="ag-daydate" data-agdate="'+di+'" value="'+agDayIso(d.label)+'" tabindex="-1" aria-label="Pick the day"><span class="ag-cal" aria-hidden="true">📅</span></span></label>' +
           '<div class="tools ag-note" style="border:0;padding:0;margin:0;display:flex"><button type="button" data-ag="day-up" data-d="'+di+'" title="Move this day up">↑ Day</button><button type="button" data-ag="day-down" data-d="'+di+'" title="Move this day down">↓ Day</button><button type="button" data-ag="day-del" data-d="'+di+'">Remove day</button></div></div>' +
@@ -1585,7 +1609,6 @@
         });
         h += '<button type="button" class="add" data-ag="add-item" data-d="'+di+'">+ Add to this day</button></div>';
       });
-      h += '<button type="button" class="add" data-ag="add-day">+ Add a day</button>';
     }
     if (agTab === 'host'){
       var ho = ag.host || {};
@@ -2035,6 +2058,10 @@
   });
   $('agBody').addEventListener('click', function(e){
     var cp = e.target.closest('[data-copy]'); if (cp){ (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.copy) : Promise.reject()).then(function(){ toast('Link copied'); }, function(){ prompt('Copy this link:', cp.dataset.copy); }); return; }
+    var dt = e.target.closest('[data-agday]'); if (dt){ agDay = +dt.dataset.agday; agRender(); return; }
+    var dn = e.target.closest('[data-agday-add]'); if (dn){ var iso = dn.dataset.agdayAdd, lab = agDayLabel(iso);
+      var pos = (ag.days||[]).filter(function(x){ var xi = agDayIso(x.label); return xi && xi < iso; }).length;
+      ag.days.splice(pos, 0, { label: lab, items: [] }); agDay = pos; agDirty = true; $('agStatus').textContent = 'Unsaved changes'; agRender(); return; }
     var b = e.target.closest('[data-ag]'); if (!b) return;
     var a = b.dataset.ag, d = +b.dataset.d, i = +b.dataset.i, n = +b.dataset.n;
     function swap(arr, x, y){ if (y < 0 || y >= arr.length) return; var t = arr[x]; arr[x] = arr[y]; arr[y] = t; }
@@ -2042,13 +2069,13 @@
     if (a==='del' && confirm('Remove this line from the schedule?')) ag.days[d].items.splice(i,1);
     if (a==='up') swap(ag.days[d].items, i, i-1);
     if (a==='down') swap(ag.days[d].items, i, i+1);
-    if (a==='add-day') ag.days.push({ label:'', items:[] });
+    if (a==='add-day'){ ag.days.push({ label:'', items:[] }); agDay = ag.days.length - 1; }
     if (a==='spk-add'){ var it_ = ag.days[d].items[i]; it_.speakers = (it_.speakers||[]).concat([{ name:'', title:'', bio:'', photo_url:'', website:'', instagram:'', facebook:'', linkedin:'', youtube:'' }]); }
     if (a==='spk-del' && confirm('Remove this speaker?')) ag.days[d].items[i].speakers.splice(+b.dataset.s, 1);
     if (a==='photo-del') agSetPath(b.dataset.path, '');
     if (a==='day-del' && confirm('Remove this whole day and everything in it?')) ag.days.splice(d,1);
-    if (a==='day-up') swap(ag.days, d, d-1);
-    if (a==='day-down') swap(ag.days, d, d+1);
+    if (a==='day-up' && d > 0){ swap(ag.days, d, d-1); agDay = d-1; }
+    if (a==='day-down' && d < ag.days.length-1){ swap(ag.days, d, d+1); agDay = d+1; }
     if (a==='add-note') ag.notes.unshift({ date: new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' }), title:'', body:'' });
     if (a==='note-del' && confirm('Delete this note?')) ag.notes.splice(n,1);
     if (a==='note-up') swap(ag.notes, n, n-1);
