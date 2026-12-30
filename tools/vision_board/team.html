@@ -903,7 +903,8 @@
   // one main button, the rest tucked into a "More" menu so rows stay tidy
   function actsHtml(b){
     if (b.length <= 1) return '<div class="acts2">' + b.join('') + '</div>';
-    var i = b.findIndex(function(x){ return x.indexOf('class="pay"') > -1; }); if (i < 0) i = 0;
+    var i = b.findIndex(function(x){ return x.indexOf('class="pay"') > -1; });
+    if (i < 0) return '<div class="acts2"><details class="more"><summary>Actions</summary><div class="menu">' + b.join('') + '</div></details></div>';
     var main = b[i], rest = b.filter(function(_, k){ return k !== i; });
     return '<div class="acts2">' + main + '<details class="more"><summary>More</summary><div class="menu">' + rest.join('') + '</div></details></div>';
   }
