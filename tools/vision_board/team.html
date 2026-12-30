@@ -40,7 +40,7 @@
 
   /* summary */
   .wrap{ padding:32px 40px 80px; }
-  .summary{ display:grid; grid-template-columns:1.3fr repeat(4,1fr); border:1px solid var(--line); margin-bottom:28px; }
+  .summary{ display:grid; grid-template-columns:1.3fr; grid-auto-columns:1fr; grid-auto-flow:column; border:1px solid var(--line); margin-bottom:28px; }
   .summary > .tile{ padding:22px 24px; border:0; border-right:1px solid var(--line); background:#fff; color:inherit; font:inherit; text-align:left; cursor:pointer; position:relative; }
   .summary > .tile:last-child{ border-right:0; }
   .summary > .tile:hover{ background:var(--stone); }
@@ -75,7 +75,8 @@
   .pill.paid{ background:var(--paid-bg); color:var(--paid); }
   .pill.pending{ background:var(--hold-bg); color:var(--hold); }
   .pill.waitlist{ background:var(--wait-bg); color:var(--wait); }
-  .pill.expired,.pill.cancelled{ background:var(--off-bg); color:var(--off); }
+  .pill.expired,.pill.cancelled,.pill.not_invited{ background:var(--off-bg); color:var(--off); }
+  .swapbox{ margin-top:8px; padding:8px 10px; background:#fbf6ea; border-left:3px solid #b8995a; font-size:13px; line-height:1.5; }
   .due{ font-size:13px; margin-top:6px; color:var(--hold); }
   .due.soon{ color:var(--red); font-weight:500; }
   .sent{ font-size:12px; color:var(--paid); margin-top:6px; }
@@ -570,7 +571,7 @@
   .toast.on{ opacity:1; }
 
   @media (max-width:1100px){
-    .summary{ grid-template-columns:repeat(2,1fr); }
+    .summary{ grid-template-columns:repeat(2,1fr); grid-auto-flow:row; }
     .summary .seats{ grid-column:1/-1; }
     .summary > .tile{ border-bottom:1px solid var(--line); }
     thead{ display:none; }
@@ -912,9 +913,19 @@
   function load(){ return api('team-list').then(function(d){ if (d._status===401){ signIn(); return; } data=d; render(); if (view === 'pages') renderPages(); }); }
 
   var TABS = [
-    ['all','All'], ['pending','Awaiting payment'], ['paid','Paid'], ['waitlist','Waitlist'], ['closed','Expired & cancelled']
+    ['all','All'], ['pending','Awaiting payment'], ['paid','Paid'], ['swap','Swap in progress'], ['waitlist','Waitlist'], ['swapped','Swapped / cancelled'], ['lapsed','Offer expired'], ['not_invited','Not invited']
   ];
-  function inTab(r, t){ return t==='all' || (t==='closed' ? (r.status==='expired'||r.status==='cancelled') : r.status===t); }
+  // closed rows: anyone who paid and then gave up their seat is "Swapped / cancelled"; everyone else who never paid is "Offer expired"
+  function isClosed(r){ return r.status==='expired' || r.status==='cancelled'; }
+  function inTab(r, t){
+    if (t==='all') return r.status !== 'not_invited';
+    if (t==='closed') return isClosed(r);
+    if (t==='swapped') return isClosed(r) && !!r.paid_at;
+    if (t==='lapsed') return isClosed(r) && !r.paid_at;
+    if (t==='swap') return r.status==='paid' && !!r.swap_pending_with;
+    return r.status===t;
+  }
+  function regBy(id){ return (data.registrations || []).filter(function(x){ return x.id === id; })[0]; }
 
   var shown = [];
   function render(){
@@ -946,6 +957,7 @@
         '<div class="meter"><i style="width:'+pctPaid+'%;background:#fff"></i><i style="width:'+pctHold+'%;background:#d6b77a"></i></div>') +
       tile('paid', '', paid, 'Paid &amp; confirmed') +
       tile('pending', '', pend, 'Holding a seat, awaiting Zelle') +
+      tile('swap', '', regs.filter(function(r){ return inTab(r, 'swap'); }).length, 'Swap in progress') +
       tile('waitlist', '', wait, 'On the waitlist') +
       tile('paid', 'money', money(regs.filter(function(r){ return r.status === 'paid'; }).reduce(function(a, r){ return a + (r.amount == null ? s.price : Number(r.amount)); }, 0)), 'Collected');
     var tcap = s.team_capacity || s.capacity, taken = paid + pend;
@@ -973,8 +985,8 @@
       return;
     }
     $('rows').innerHTML = list.map(function(r){
-      var status = { paid: Number(r.amount) === 0 ? 'Confirmed · no payment' : 'Paid', pending:'Awaiting payment', waitlist:'Waitlist', expired:'Hold expired', cancelled:'Cancelled' }[r.status];
-      var extra = '';
+      var status = { paid: Number(r.amount) === 0 ? 'Confirmed · no payment' : 'Paid', pending:'Awaiting payment', waitlist:'Waitlist', expired:'Hold expired', cancelled: r.paid_at && r.swapped_with ? 'Swapped' : 'Cancelled', not_invited:'Not invited' }[r.status];
+      var extra = '', swp = r.swap_pending_with && r.status==='paid' ? regBy(r.swap_pending_with) : null;
       if (r.status==='pending' && r.hold_expires_at){
         var hrs = (new Date(r.hold_expires_at) - Date.now())/36e5;
         extra = '<div class="due' + (hrs < 12 ? ' soon' : '') + '">Hold ends ' + short(r.hold_expires_at) + '</div>';
@@ -982,6 +994,11 @@
       if (r.status==='paid' && r.paid_at) extra = '<div class="sub" style="margin-top:6px">Paid ' + short(r.paid_at) + '</div>' +
         '<div class="sub">' + (r.directory_opt_in ? 'In the Crew list' : 'Not in the Crew list') + (r.agenda_link_sent_at ? ' \u00b7 agenda link sent' : '') + '</div>';
       if (r.status==='waitlist') extra = '<div class="sub" style="margin-top:6px">#' + (waitOrder.indexOf(r.id)+1) + ' in line</div>';
+      if (r.status==='not_invited') extra = '<div class="sub" style="margin-top:6px">Private: never offered a seat. Only the team sees this.</div>';
+      if (swp) extra += '<div class="swapbox"><b>Swap in progress</b><br>They say they gave their seat to <b>' + esc(swp.first_name + ' ' + swp.last_name) + '</b> (' + esc(swp.code) + ')' + (r.swap_requested_at ? ' on ' + short(r.swap_requested_at) : '') + '.</div>';
+      var sw = r.swapped_with ? regBy(r.swapped_with) : null;
+      if (sw && isClosed(r)) extra += '<div class="sub" style="margin-top:6px">Seat went to ' + esc(sw.first_name + ' ' + sw.last_name) + ' (' + esc(sw.code) + ')</div>';
+      if (sw && r.status==='paid') extra += '<div class="sub">Took ' + esc(sw.first_name + ' ' + sw.last_name) + '’s seat</div>';
       var log = r.email_log || [], last = log[log.length-1];
       var KL = { hold:'Payment email', waitlist:'Waitlist email', offer:'Seat-offer email', paid:'Confirmation', agenda:'Agenda link', custom:'Custom email' };
       if (last && last.ok) extra += '<div class="sent">' + KL[last.kind] + ' sent ' + short(last.at) + (last.by==='auto' ? ' (automatic)' : '') + '</div>';
@@ -990,9 +1007,12 @@
 
       var b = [];
       if (r.status==='pending'){ b.push('<button class="pay" data-act="paid">Mark paid</button>'); b.push('<button data-act="email-pay">Email payment details</button>'); b.push('<button data-act="extend">Extend 24 hrs</button>'); b.push('<button class="danger" data-act="cancel">Cancel</button>'); }
-      if (r.status==='paid'){ b.push('<button data-act="email-confirm">Email confirmation</button>'); b.push('<button data-act="email-agenda">Email agenda link</button>'); b.push('<button data-act="unpaid">Undo paid</button>'); b.push('<button class="danger" data-act="cancel">Cancel</button>'); }
-      if (r.status==='waitlist'){ b.push('<button class="pay" data-act="offer">Offer seat</button>'); b.push('<button data-act="email-wait">Email</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
-      if (r.status==='expired' || r.status==='cancelled'){ b.push('<button data-act="offer">Re-open hold</button>'); b.push('<button data-act="paid">Mark paid</button>'); }
+      if (r.status==='paid' && swp){ b.push('<button class="pay" data-act="swap">Complete swap</button>'); b.push('<button data-act="swap_clear">Undo swap</button>'); }
+      if (r.status==='paid'){ b.push('<button data-act="email-confirm">Email confirmation</button>'); b.push('<button data-act="email-agenda">Email agenda link</button>'); if (!swp) b.push('<button data-act="copy-swap">Copy seat-swap link</button>'); b.push('<button data-act="unpaid">Undo paid</button>'); b.push('<button class="danger" data-act="cancel">Cancel</button>'); }
+      if (r.status==='waitlist'){ b.push('<button class="pay" data-act="offer">Offer seat</button>'); b.push('<button data-act="email-wait">Email</button>'); b.push('<button data-act="not_invited">Not invited</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
+      if (isClosed(r) && !r.paid_at){ b.push('<button class="pay" data-act="waitlist">Move back to waitlist</button>'); b.push('<button data-act="offer">Re-open hold</button>'); b.push('<button data-act="not_invited">Not invited</button>'); }
+      else if (isClosed(r)){ b.push('<button data-act="offer">Re-open hold</button>'); b.push('<button data-act="paid">Mark paid</button>'); }
+      if (r.status==='not_invited') b.push('<button data-act="waitlist">Move back to waitlist</button>');
       b.push('<button data-act="edit">Edit info</button>');
 
       return '<tr data-id="'+r.id+'"' + ((r.status==='expired'||r.status==='cancelled') ? ' class="dim"' : '') + '>' +
@@ -2117,6 +2137,14 @@
     var a = btn.dataset.act, who = r.first_name + ' ' + r.last_name + ' (' + r.code + ')';
 
     if (a==='edit'){ openEdit(r); return; }
+    if (a==='copy-swap'){
+      var link = SITE + '/vision-board/swap?r=' + r.id;
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ toast('Seat-swap link for ' + r.first_name + ' copied. Text or email it to them.'); }, function(){ prompt('Copy ' + r.first_name + '’s seat-swap link:', link); });
+      return;
+    }
+    if (a==='swap'){ var nw = regBy(r.swap_pending_with); if (!nw || !confirm('Complete the swap? ' + nw.first_name + ' ' + nw.last_name + ' (' + nw.code + ') becomes paid (no Zelle owed) and takes ' + r.first_name + '’s table seats. ' + r.first_name + ' moves to Swapped. No email is sent: use Email confirmation and Email agenda link on ' + nw.first_name + '’s row after.')) return; }
+    if (a==='swap_clear' && !confirm('Undo the swap ' + r.first_name + ' picked? Their seat stays with them.')) return;
+    if (a==='not_invited' && !confirm('Move ' + who + ' to Not invited? They’re taken off the waitlist and never offered a seat. If they sign up again, they quietly land back here. Only the team sees this list.')) return;
     if (a==='email-pay'){ mail(r, 'hold'); return; }
     if (a==='email-wait'){ mail(r, 'waitlist'); return; }
     if (a==='email-agenda'){ mail(r, 'agenda'); return; }
@@ -2153,7 +2181,7 @@
       }
       if (!res.ok){ toast('That didn’t save. Refresh and try again.'); btn.disabled=false; return; }
       var done = isSpeaker(r) ? { paid:'Added back. Seat them again in Seating.', cancel:'Removed from seating' }[a] : isLocal(r) ? { paid:'Marked confirmed', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Spot cancelled', extend:'Accept window extended 24 hours', offer:'Spot offered: they have ' + hours + ' hours to accept' }[a]
-        : { paid:'Marked paid', unpaid:'Moved back to awaiting payment', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Seat cancelled', extend:'Hold extended 24 hours', offer:'Seat offered: they have ' + hours + ' hours to pay' }[a];
+        : { swap:'Swap complete. Send them their confirmation and app link.', swap_clear:'Swap undone', waitlist:'Moved back to the waitlist', not_invited:'Moved to Not invited', paid:'Marked paid', unpaid:'Moved back to awaiting payment', cancel: r.status==='waitlist' ? 'Removed from waitlist' : 'Seat cancelled', extend:'Hold extended 24 hours', offer:'Seat offered: they have ' + hours + ' hours to pay' }[a];
       if (a==='offer' && offerTpl){
         // the offer is saved; now send the email she reviewed (deadline in the payment box comes from the saved offer)
         toast('Offer saved. Sending the email…');

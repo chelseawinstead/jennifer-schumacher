@@ -203,6 +203,21 @@ Deno.serve(async (req) => {
       return json(row.g, row.g.ok ? 200 : 404);
     }
 
+    // Private seat-swap page for a paid guest who can't come (?r=<their id>): the waitlist, and who they swapped with
+    if (req.method === "GET" && action === "seat-swap") {
+      const id = clean(url.searchParams.get("r"), 40);
+      if (!UUID.test(id)) return json({ ok: false }, 404);
+      const [row] = await sql`select vision_board.seat_swap_page(${id}::uuid) as d`;
+      return json(row.d, row.d.ok ? 200 : 404);
+    }
+    if (req.method === "POST" && action === "seat-swap-pick") {
+      const b = await req.json().catch(() => ({}));
+      const id = clean(b.r, 40);
+      if (!UUID.test(id)) return json({ ok: false }, 404);
+      const [row] = await sql`select vision_board.seat_swap_pick(${id}::uuid, ${clean(b.pid, 60)}) as d`;
+      return json(row.d, row.d.ok ? 200 : 409);
+    }
+
     // Contact cards (.vcf). Served as a real file so iPhone/Android open their "Add contact" screen.
     //   ?action=vcard&host=1                  Jennifer (public info)
     //   ?action=vcard&r=<guest id>&p=<public_id>   one Crew member, with the viewer's private note

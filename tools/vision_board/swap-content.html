@@ -1,0 +1,96 @@
+<style>
+  .vbp{ --navy:#002349; --ink:#14181d; --muted:#55585c; --warm:#9a968d; --stone:#f6f5f2; --line:#e4e1da; color:var(--ink); }
+  .vbp *{ box-sizing:border-box; }
+  :where(.vbp) :where(h1,h2,h3){ font-family:'Cormorant Garamond',serif; font-weight:400; margin:0; }
+  :where(.vbp) p{ margin:0; }
+  .vbp-wrap{ max-width:760px; margin:0 auto; padding:110px 64px 120px; }
+  .vbp .kick{ font-size:12px; letter-spacing:.3em; text-transform:uppercase; color:var(--navy); display:block; margin-bottom:22px; }
+  .vbp h1{ font-size:60px; line-height:1.05; margin-bottom:22px; }
+  .vbp .lede{ font-size:18px; line-height:1.75; color:var(--muted); margin-bottom:12px; }
+  .vbp-pay{ margin:34px 0; display:grid; grid-template-columns:auto 1fr; gap:16px 32px; align-items:baseline; padding:30px 0; border-top:1px solid var(--ink); border-bottom:1px solid var(--line); }
+  .vbp-pay dt{ font-size:14px; color:var(--warm); }
+  .vbp-pay dd{ margin:0; font-size:20px; }
+  .vbp-code{ font-family:'Cormorant Garamond',serif; font-size:48px; color:var(--navy); letter-spacing:.04em; margin-right:16px; vertical-align:middle; }
+  .vbp-copy{ font:inherit; font-size:12px; letter-spacing:.14em; text-transform:uppercase; background:none; border:1px solid var(--navy); color:var(--navy); padding:9px 15px; cursor:pointer; vertical-align:middle; }
+  .vbp-copy:hover{ background:var(--navy); color:#fff; }
+  .vbp-steps{ list-style:none; padding:0; margin:0 0 30px; counter-reset:s; }
+  .vbp-steps li{ counter-increment:s; display:grid; grid-template-columns:40px 1fr; padding:12px 0; font-size:17px; line-height:1.6; color:var(--muted); }
+  .vbp-steps li::before{ content:counter(s); font-family:'Cormorant Garamond',serif; font-size:26px; color:var(--navy); line-height:1.1; }
+  .vbp-timer{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:#002349; color:#fff; padding:16px 20px; margin:0 0 18px; }
+  .vbp-timer span{ font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:#cdd6e2; }
+  .vbp-timer b{ font-size:26px; font-weight:400; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+  .vbp-timer.soon{ background:#8a5a14; } .vbp-timer.over{ background:#a3271f; }
+  .vbp-note{ background:var(--stone); padding:22px 24px; font-size:15px; line-height:1.7; color:var(--muted); }
+  .vbp a:focus-visible,.vbp button:focus-visible{ outline:2px solid var(--navy); outline-offset:3px; }
+  @media (max-width:820px){
+    .vbp-wrap{ padding:40px 0 80px; }
+    .vbp h1{ font-size:42px; }
+    .vbp-pay{ grid-template-columns:1fr; gap:4px; }
+    .vbp-pay dd{ margin-bottom:14px; }
+    .vbp-code{ font-size:40px; }
+  }
+
+  .vbs-list{ list-style:none; padding:0; margin:26px 0 34px; border-top:1px solid var(--ink); }
+  .vbs-list li{ display:grid; grid-template-columns:1fr auto; gap:6px 20px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line); }
+  .vbs-list .nm{ font-family:'Cormorant Garamond',serif; font-size:26px; line-height:1.15; color:var(--ink); }
+  .vbs-list .co{ font-size:15px; color:var(--muted); margin-top:2px; }
+  .vbs-list .vbs-tel{ font-size:16px; margin-top:6px; } .vbs-list .vbs-tel a{ color:var(--navy); background:none !important; text-decoration:underline; }
+  .vbs-pick{ font:inherit; font-size:12px; letter-spacing:.14em; text-transform:uppercase; background:none; border:1px solid var(--navy); color:var(--navy); padding:11px 16px; cursor:pointer; white-space:nowrap; }
+  .vbs-pick:hover{ background:var(--navy); color:#fff; }
+  .vbs-done{ background:#eef5f0; border-left:4px solid #2f6b4f; padding:20px 22px; margin:26px 0; font-size:17px; line-height:1.7; color:var(--ink); }
+  .vbs-done button{ font:inherit; font-size:14px; background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; cursor:pointer; margin-top:8px; }
+  .vbs-empty{ padding:24px 0; color:var(--muted); font-size:17px; border-top:1px solid var(--ink); border-bottom:1px solid var(--line); margin:26px 0 34px; }
+  .vbs-h2{ font-size:34px; margin:40px 0 4px; }
+  @media (max-width:520px){ .vbs-list li{ grid-template-columns:1fr; } .vbs-pick{ justify-self:start; margin-top:8px; } }
+</style>
+
+<main class="vbp">
+  <section class="vbp-wrap" id="vbp" aria-live="polite">
+    <span class="kick">Vision Board Crew 2027</span>
+    <h1>Loading…</h1>
+  </section>
+</main>
+
+<script>
+(function(){
+  var API = 'https://agnpwmdwofrdyqzttmlv.supabase.co/functions/v1/vision-board';
+  var box = document.getElementById('vbp');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var head = '<span class="kick">Vision Board Crew 2027 · Seat swap</span>';
+  var contact = '<p class="vbp-note">Questions? Call or text Jennifer at <a href="tel:14803222593">(480) 322-2593</a> or email <a href="mailto:jennifer@schumacherliving.com">jennifer@schumacherliving.com</a>.</p>';
+  var id = new URLSearchParams(location.search).get('r') || '';
+  var d = null;
+  function show(html){ box.innerHTML = head + html; }
+  function tel(p){ return String(p || '').replace(/[^\d+]/g, ''); }
+  function render(){
+    if (!d || !d.ok){ show('<h1>We couldn’t find this link.</h1><p class="lede">Use the link Jennifer sent you, or reach out to her directly.</p>' + contact); return; }
+    var n = esc(d.first_name);
+    if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. Thank you for passing it on!' : 'This seat swap link is no longer active.') + '</p>' + contact); return; }
+    var html = '<h1>Passing on your seat, ' + n + '?</h1>' +
+      '<p class="lede">We’re sorry you can’t make it! Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
+      '<ol class="vbp-steps"><li><span>Reach out to anyone on the list below by call or text.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with them</b> next to their name. Jennifer will confirm the swap and send them everything they need.</span></li></ol>';
+    if (d.pending) html += '<div class="vbs-done"><b>Thanks! You told us you swapped with ' + esc(d.pending.name) + '.</b><br>Jennifer will confirm it and send them their welcome details. Picked the wrong person?<br><button type="button" id="vbsUndo">Undo this</button></div>';
+    html += '<h2 class="vbs-h2">The waitlist</h2>';
+    if (!(d.people || []).length) html += '<p class="vbs-empty">No one is on the waitlist right now. Check back soon, or reach out to Jennifer.</p>';
+    else html += '<ul class="vbs-list">' + d.people.map(function(p){
+      var loc = [p.city, p.state].filter(Boolean).join(', ');
+      return '<li><div><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + '</div>' +
+        '<div class="co">' + [esc(p.company || ''), esc(loc)].filter(Boolean).join(' · ') + '</div>' +
+        (p.phone ? '<div class="vbs-tel"><a href="tel:' + esc(tel(p.phone)) + '">' + esc(p.phone) + '</a></div>' : '') + '</div>' +
+        (d.pending ? '' : '<button type="button" class="vbs-pick" data-pid="' + esc(p.pid) + '" data-name="' + esc(p.first_name + ' ' + p.last_name) + '">I swapped with them</button>') + '</li>';
+    }).join('') + '</ul>';
+    show(html + contact);
+  }
+  function pick(pid){
+    return fetch(API + '?action=seat-swap-pick', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ r:id, pid:pid }) })
+      .then(function(x){ return x.json(); }).then(function(x){ if (x && x.ok){ d = x; render(); window.scrollTo({ top:0, behavior:'smooth' }); } else alert('That didn’t save. They may no longer be on the waitlist. Please refresh and try again.'); });
+  }
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('.vbs-pick');
+    if (b){ if (confirm('Confirm that you’re giving your seat to ' + b.dataset.name + '?')) { b.disabled = true; pick(b.dataset.pid); } return; }
+    if (e.target.id === 'vbsUndo') pick('');
+  });
+  if (!/^[0-9a-f-]{36}$/i.test(id)){ render(); return; }
+  fetch(API + '?action=seat-swap&r=' + encodeURIComponent(id), { cache:'no-store' }).then(function(x){ return x.json(); }).then(function(x){ d = x; render(); }, function(){ render(); });
+})();
+</script>

@@ -68,6 +68,15 @@ def main():
     with open(os.path.join(out_dir, "pay", "index.html"), "w", encoding="utf-8") as f:
         f.write(pay_head + nav + pay + "\n" + footer)
 
+    # private seat-swap page for a paid guest who can't come (Jennifer sends them their own link)
+    sw = open(os.path.join(HERE, "swap-content.html"), encoding="utf-8").read()
+    sw_head = fix_head(head, "https://www.schumacherliving.com/vision-board/swap", noindex=True)
+    sw_head = sw_head.replace('<base href="../">', '<base href="../../">', 1)
+    sw_head = re.sub(r"<title>.*?</title>", "<title>Pass on your seat | Vision Board Crew</title>", sw_head, flags=re.S)
+    os.makedirs(os.path.join(out_dir, "swap"), exist_ok=True)
+    with open(os.path.join(out_dir, "swap", "index.html"), "w", encoding="utf-8") as f:
+        f.write(sw_head + nav + sw + "\n" + footer)
+
     # local guests' free sign-up page (Vision Board Party, Saturday only)
     loc = open(os.path.join(HERE, "local-content.html"), encoding="utf-8").read()
     loc_head = fix_head(head, "https://www.schumacherliving.com/vision-board/local", noindex=True)
