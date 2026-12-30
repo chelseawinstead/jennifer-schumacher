@@ -305,7 +305,7 @@ Deno.serve(async (req) => {
       const [chk] = await sql`select vision_board.check_checkin_pin(${pin}) as ok`;
       if (!chk.ok) { await new Promise((r) => setTimeout(r, 900)); return json({ ok: false, error: "pin" }, 401); }
       const b = req.method === "POST" ? await req.json().catch(() => ({})) : {};
-      const sess = clean(b.s ?? url.searchParams.get("s"), 10) === "party" ? "party" : "friday";
+      const sIn = clean(b.s ?? url.searchParams.get("s"), 10), sess = sIn === "party" || sIn === "morning" ? sIn : "friday";
       if (action === "checkin-list") {
         const [row] = await sql`select vision_board.checkin_list(${sess}) as r`;
         return json(row.r);
@@ -677,9 +677,9 @@ Deno.serve(async (req) => {
       }
       if (action === "team-checkin-save" && req.method === "POST") {
         const p: Record<string, unknown> = {};
-        for (const k of ["friday_open", "party_open", "friday_test", "party_test", "friday_rotate", "party_rotate", "clear_tests"]) if (k in b) p[k] = b[k] === true;
-        for (const k of ["friday_mode", "party_mode"]) if (k in b) p[k] = clean(b[k], 8);
-        for (const k of ["friday_auto_at", "party_auto_at"]) if (k in b) p[k] = clean(b[k], 40);
+        for (const k of ["friday_open", "party_open", "friday_test", "party_test", "friday_rotate", "morning_rotate", "party_rotate", "clear_tests"]) if (k in b) p[k] = b[k] === true;
+        for (const k of ["friday_mode", "morning_mode", "party_mode"]) if (k in b) p[k] = clean(b[k], 8);
+        for (const k of ["friday_auto_at", "morning_auto_at", "party_auto_at"]) if (k in b) p[k] = clean(b[k], 40);
         if ("pin" in b) p.pin = clean(b.pin, 8);
         const [row] = await sql`select vision_board.team_checkin_save(${sql.json(p)}) as r`;
         return json(row.r, row.r.ok ? 200 : 400);

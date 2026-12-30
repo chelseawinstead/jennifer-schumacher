@@ -36,7 +36,7 @@
   .brand{ font-family:'Cormorant Garamond',serif; letter-spacing:.18em; font-size:15px; }
   .brand small{ display:block; font-family:'Jost',sans-serif; letter-spacing:.04em; font-size:12px; color:#9fb0c2; margin-top:2px; }
   .ghost-w{ background:none; border:1px solid rgba(255,255,255,.5); color:#fff; padding:7px 12px; font-size:13px; }
-  .sess{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:14px; }
+  .sess{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:14px; }
   .sess button{ background:rgba(255,255,255,.08); border:0; border-bottom:3px solid transparent; color:#c9d3df; padding:12px 8px; font-size:15px; }
   .sess button[aria-pressed="true"]{ background:#fff; color:var(--navy); border-bottom-color:var(--gold); font-weight:500; }
 
@@ -75,6 +75,7 @@
   .av img{ width:100%; height:100%; object-fit:cover; }
   .nm{ font-size:17px; font-weight:500; line-height:1.25; }
   .co{ font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tbl{ display:inline-block; margin-top:4px; font-size:12px; font-weight:500; letter-spacing:.04em; color:#fff; background:#b8995a; padding:2px 8px; border-radius:10px; }
   .tag.test{ background:#fdeee0; color:#a0521b; }
   .tag{ display:inline-block; font-size:11px; letter-spacing:.06em; padding:1px 7px; border-radius:20px; background:#eef4ee; color:#4f7a5a; margin-left:6px; vertical-align:2px; font-weight:400; }
   .act{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
@@ -105,7 +106,7 @@
 <div id="app" hidden>
   <header class="top"><div class="wrap">
     <div class="top-row"><div class="brand">VISION BOARD CREW 2027<small id="updated">Check-in table</small></div><button class="ghost-w" type="button" id="lockBtn">Lock</button></div>
-    <div class="sess" id="sess"><button type="button" data-s="friday" aria-pressed="true">Friday arrival</button><button type="button" data-s="party" aria-pressed="false">Vision Board Party</button></div>
+    <div class="sess" id="sess"><button type="button" data-s="friday" aria-pressed="true">Friday arrival</button><button type="button" data-s="morning" aria-pressed="false">Saturday morning</button><button type="button" data-s="party" aria-pressed="false">Vision Board Party</button></div>
   </div></header>
 
   <main class="wrap">
@@ -137,11 +138,16 @@
   var API = 'https://agnpwmdwofrdyqzttmlv.supabase.co/functions/v1/vision-board';
   var $ = function(id){ return document.getElementById(id); };
   var pin = '', sess = 'friday', data = null, filter = 'all', q = '', seen = {}, first = true;
-  try { pin = sessionStorage.getItem('vbCiPin') || ''; sess = localStorage.getItem('vbCiSess') === 'party' ? 'party' : 'friday'; } catch(e){}
-  // /vision-board/checkin/friday and /checkin/party are each locked to their own day
-  var LOCK = (location.pathname.match(/checkin\/(friday|party)/) || [])[1] || null;
+  try { pin = sessionStorage.getItem('vbCiPin') || ''; sess = localStorage.getItem('vbCiSess'); if (['friday','morning','party'].indexOf(sess) < 0) sess = 'friday'; } catch(e){}
+  // /vision-board/checkin/friday, /checkin/morning and /checkin/party are each locked to their own check-in
+  var LOCK = (location.pathname.match(/checkin\/(friday|morning|party)/) || [])[1] || null;
   if (LOCK) sess = LOCK;
-  var THING = { friday:'name tag', party:'gift bag' }, LABEL = { friday:'Friday arrival', party:'Vision Board Party' };
+  var THING = { friday:'name tag', morning:'seat', party:'gift bag' }, LABEL = { friday:'Friday arrival', morning:'Saturday morning', party:'Vision Board Party' };
+  // Saturday morning has nothing to hand out: volunteers point each guest to their table and tap Seated
+  var W = {
+    friday:{ title:'Friday Check-In', sub:'Friday, January 8 · agents · hand out name tags', ready:'Ready for a name tag', hand:'Hand name tag ✓', go:'Check in &amp; name tag', stat:'name tags handed', toastGo:' is checked in. Hand them their name tag!', toastHand:' has their name tag' },
+    morning:{ title:'Morning Check-In', sub:'Saturday, January 9 · agents · show everyone to their table', ready:'Show them to their table', hand:'Seated ✓', go:'Check in', stat:'seated', toastGo:' is checked in. Show them to their table!', toastHand:' is seated' },
+    party:{ title:'Vision Board Party Check-In', sub:'Saturday, January 9 · agents + local guests · hand out gift bags', ready:'Ready for a gift bag', hand:'Hand gift bag ✓', go:'Check in &amp; gift bag', stat:'gift bags handed', toastGo:' is checked in. Hand them their gift bag!', toastHand:' has their gift bag' } };
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2200); }
@@ -177,10 +183,10 @@
     var local = p.track === 'local';
     var act;
     if (p.checked_in_at && p.gift_at) act = '<span class="done">✓ Checked in</span><span class="meta">' + clock(p.checked_in_at) + (p.method === 'self' ? ' · scanned' : '') + '</span><button type="button" class="undo" data-do="undo" data-id="' + p.id + '">Undo</button>';
-    else if (p.checked_in_at) act = '<button type="button" class="gift" data-do="gift" data-id="' + p.id + '">Hand ' + THING[sess] + ' ✓</button><span class="meta">Scanned in ' + clock(p.checked_in_at) + '</span>';
-    else act = '<button type="button" class="go" data-do="checkin" data-id="' + p.id + '">Check in &amp; ' + THING[sess] + '</button>';
+    else if (p.checked_in_at) act = '<button type="button" class="gift" data-do="gift" data-id="' + p.id + '">' + W[sess].hand + '</button><span class="meta">Scanned in ' + clock(p.checked_in_at) + '</span>';
+    else act = '<button type="button" class="go" data-do="checkin" data-id="' + p.id + '">' + W[sess].go + '</button>';
     return '<div class="row' + (fresh && fresh.indexOf(p.id) > -1 ? ' flash' : '') + '"><div class="av">' + (p.photo_url ? '<img src="' + esc(p.photo_url) + '" alt="">' : esc(ini(p))) + '</div>' +
-      '<div style="min-width:0"><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + (local ? '<span class="tag">LOCAL</span>' : '') + (p.test ? '<span class="tag test">TEST</span>' : '') + '</div><div class="co">' + esc(p.company || '') + '</div></div>' +
+      '<div style="min-width:0"><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + (local ? '<span class="tag">LOCAL</span>' : '') + (p.test ? '<span class="tag test">TEST</span>' : '') + '</div><div class="co">' + esc(p.company || '') + '</div>' + (p.table_no ? '<div class="tbl">Table ' + p.table_no + '</div>' : '') + '</div>' +
       '<div class="act">' + act + '<button type="button" class="sendlink" data-link="' + p.id + '">Resend app link</button></div></div>';
   }
   function autoWhen(iso){ var m = /T(\d\d):(\d\d)/.exec(iso || ''); if (!m) return 'the set time'; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h >= 12 ? 'pm' : 'am') + ' Arizona time'; }
@@ -190,12 +196,12 @@
     $('stIn').textContent = inN; $('stLeft').textContent = left; $('stGift').textContent = d.gifts;
     $('stBar').style.width = (d.total ? 100 * inN / d.total : 0) + '%';
     $('openNote').className = 'open-note ' + (d.open ? 'on' : 'off');
-    $('stGiftLbl').textContent = THING[sess] + 's handed'; $('readyT').textContent = 'Ready for a ' + THING[sess];
+    $('stGiftLbl').textContent = W[sess].stat; $('readyT').textContent = W[sess].ready;
     $('sess').hidden = !!LOCK;
-    $('dayTitle').textContent = sess === 'party' ? 'Vision Board Party Check-In' : 'Friday Check-In';
-    $('daySub').textContent = (sess === 'party' ? 'Saturday, January 9 · agents + local guests · hand out gift bags' : 'Friday, January 8 · agents · hand out name tags');
+    $('dayTitle').textContent = W[sess].title;
+    $('daySub').textContent = W[sess].sub;
     document.title = $('dayTitle').textContent + ' | Vision Board Crew 2027';
-    $('openNote').textContent = d.open ? 'Guests can scan the table’s QR code to check themselves in. They’ll show up under “Ready for a ' + THING[sess] + '.”'
+    $('openNote').textContent = d.open ? 'Guests can scan the table’s QR code to check themselves in. They’ll show up under “' + W[sess].ready + '.”'
                                        : 'Guests can’t scan in yet' + (d.mode === 'auto' && d.auto_at ? ' (it turns on by itself at ' + autoWhen(d.auto_at) + ')' : '') + '. You can still check people in here.';
     document.querySelectorAll('#sess [data-s]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.s === sess); });
     var ready = ppl.filter(function(p){ return p.checked_in_at && !p.gift_at; }).sort(function(a, b){ return a.checked_in_at.localeCompare(b.checked_in_at); });
@@ -229,7 +235,7 @@
       b.disabled = true;
       api('checkin-mark', { s:sess, id:id, do:a }).then(function(r){
         if (!r.ok){ b.disabled = false; toast('That didn’t save. Try again.'); return; }
-        toast(a === 'undo' ? 'Undone' : (p.first_name + (a === 'gift' ? ' has their ' + THING[sess] : ' is checked in. Hand them their ' + THING[sess] + '!')));
+        toast(a === 'undo' ? 'Undone' : (p.first_name + (a === 'gift' ? W[sess].toastHand : W[sess].toastGo) + (p.table_no ? ' (Table ' + p.table_no + ')' : '')));
         seen[id] = 1; load();
       }).catch(function(){ b.disabled = false; toast('No connection. Try again.'); });
       return;

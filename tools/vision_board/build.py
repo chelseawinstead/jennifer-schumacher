@@ -87,7 +87,7 @@ def main():
 
     # volunteers' check-in table page (its own PIN)
     ci = open(os.path.join(HERE, "checkin.html"), encoding="utf-8").read()
-    for sub in ("", "friday", "party"):  # /checkin/friday and /checkin/party open straight to that day
+    for sub in ("", "friday", "morning", "party"):  # /checkin/friday, /checkin/morning and /checkin/party open straight to that day
         d = os.path.join(out_dir, "checkin", sub)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:

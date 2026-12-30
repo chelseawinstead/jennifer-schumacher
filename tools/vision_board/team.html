@@ -533,7 +533,7 @@
   @media (max-width:760px){ .bc-groups{ grid-template-columns:1fr; } .bc-row{ grid-template-columns:1fr; } }
   .ci-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:6px 0 24px; }
   .ci-card{ border:1px solid var(--line); border-left:6px solid var(--c); background:var(--bg); padding:18px 20px; display:grid; gap:12px; align-content:start; }
-  .ci-card.friday{ --c:#2c5aa0; --bg:#f1f5fb; } .ci-card.party{ --c:#b8995a; --bg:#fbf7ee; }
+  .ci-card.friday{ --c:#2c5aa0; --bg:#f1f5fb; } .ci-card.morning{ --c:#2f7a55; --bg:#f1f8f4; } .ci-card.party{ --c:#b8995a; --bg:#fbf7ee; }
   .ci-card h3{ font-family:'Cormorant Garamond',serif; font-weight:400; font-size:26px; margin:0; }
   .ci-card .who{ font-size:13px; color:var(--warm); margin-top:-8px; }
   .ci-nums{ display:flex; gap:22px; } .ci-nums b{ display:block; font-family:'Cormorant Garamond',serif; font-size:38px; font-weight:400; line-height:1; font-variant-numeric:lining-nums tabular-nums; } .ci-nums span{ font-size:12px; color:var(--muted); }
@@ -833,7 +833,7 @@
 <div class="mail-wrap page" id="ciBox" hidden>
   <div class="mail">
     <div class="mail-head"><h2>Check-in</h2></div>
-    <p class="mail-help">Two check-ins: <b>Friday arrival</b> (agents get their name tag) and the <b>Vision Board Party</b> (agents + locals get their gift bag). Each one turns on <b>by itself</b> at its set time (Friday 3:20pm, Saturday 1:40pm Arizona time): guests then see a <b>Check in</b> button in their app, scan the QR sign on the table, and pop up on that day’s volunteers’ page so the team can hand them their name tag or gift bag. Volunteers can also check anyone in by name.</p>
+    <p class="mail-help">Three check-ins: <b>Friday arrival</b> (agents get their name tag), <b>Saturday morning</b> (agents are shown to their table) and the <b>Vision Board Party</b> (agents + locals get their gift bag). Each one turns on <b>by itself</b> at its set time (Arizona time): guests then see a <b>Check in</b> button in their app, scan the QR sign on the table, and pop up on the volunteers’ page with their table number. Volunteers can also check anyone in by name.</p>
     <div id="ciTeam"><p class="mail-help">Loading…</p></div>
   </div>
 </div>
@@ -2569,8 +2569,8 @@
   function daysLoad(){
     var g = s_guide(), ci = null;
     function draw(){
-      var cf = ci && ci.sessions.filter(function(x){ return x.session === 'friday'; })[0], cp = ci && ci.sessions.filter(function(x){ return x.session === 'party'; })[0];
-      var volF = SITE + '/vision-board/checkin/friday', volP = SITE + '/vision-board/checkin/party', pin = ci ? (ci.pin || '----') : '…';
+      var cf = ci && ci.sessions.filter(function(x){ return x.session === 'friday'; })[0], cp = ci && ci.sessions.filter(function(x){ return x.session === 'party'; })[0], cm = ci && ci.sessions.filter(function(x){ return x.session === 'morning'; })[0];
+      var volF = SITE + '/vision-board/checkin/friday', volM = SITE + '/vision-board/checkin/morning', volP = SITE + '/vision-board/checkin/party', pin = ci ? (ci.pin || '----') : '…';
       var tm = function(x, d){ if (!x || !x.auto_at) return d; var m = /T(\d\d):(\d\d)/.exec(x.auto_at); var h = +m[1], ap = h >= 12 ? 'pm' : 'am'; return (h % 12 || 12) + ':' + m[2] + ap; };
       var modeNote = function(x){ return x && x.mode !== 'auto' ? ' <b style="color:#a2453a">Right now it’s set to “' + ({ off:'Off', test:'Test', on:'On now' }[x.mode] || x.mode) + '”. Switch it back to Auto on the Check-in tab.</b>' : ''; };
       var sess = {}; (g.days || []).forEach(function(d, i){ sess[i] = (d.items || []); });
@@ -2580,11 +2580,16 @@
           { id:'p-on', t:tm(cp, '1:40pm'), auto:true, b:'Party check-in turns on in guests’ apps', p:'Nothing to click. Paid agents and confirmed locals see “Check in for Vision Board Party”.' + modeNote(cp) },
           { id:'p-run', t:'As guests arrive', b:'Scan, then hand out gift bags', p:'Same as Friday: guests scan the Party flyer, their name pops up, hand the gift bag and tap “Hand gift bag ✓”. Check anyone in by name if needed.', who:'Volunteers' }
       ];
+      var SAT_AM = [
+          { id:'m-setup', t:'Before ' + tm(cm, '8:45am'), b:'Set up the morning check-in table', p:'Saturday morning flyer on the table and the volunteers’ page switched to “Saturday morning”. Each name shows its table number.', who:'Volunteers' },
+          { id:'m-on', t:tm(cm, '8:45am'), auto:true, b:'Morning check-in turns on in agents’ apps', p:'Nothing to click. Paid agents see “Check in for Saturday morning”, and after scanning their app tells them their table.' + modeNote(cm) },
+          { id:'m-run', t:'As agents arrive', b:'Scan, then show them to their table', p:'Their name pops up with their table number. Point them to it and tap “Seated ✓”. No phone? Search their name and tap “Check in”.', who:'Volunteers' }
+      ];
       var D = [
         { k:'before', tab:'Before', h:'This week', sub:'Before the event', items:[
-          { id:'flyers', b:'Print the two check-in flyers', p:'One for Friday arrival, one for the Vision Board Party. Print 2 of each so there’s a spare. Don’t click “Make a new code” on the Check-in tab after printing, or the printed codes stop working.', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-cisign="friday">Print Friday flyer</button><button type="button" class="ghost" data-cisign="party">Print Party flyer</button>' },
+          { id:'flyers', b:'Print the three check-in flyers', p:'One each for Friday arrival, Saturday morning and the Vision Board Party. Print 2 of each so there’s a spare. Don’t click “Make a new code” on the Check-in tab after printing, or the printed codes stop working.', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-cisign="friday">Print Friday flyer</button><button type="button" class="ghost" data-cisign="morning">Print Saturday morning flyer</button><button type="button" class="ghost" data-cisign="party">Print Party flyer</button>' },
           { id:'test', b:'Test check-in once with a phone', p:'On the Check-in tab, set Friday to Test. Open Chelsea’s test app on a phone, tap Check in, scan the printed Friday flyer, and make sure the name pops up on the volunteers’ page. Then click “Clear test check-ins” and set Friday back to Auto.', who:'Chelsea' },
-          { id:'vol', b:'Send the volunteers their link and PIN', p:'Whoever works the check-in table needs the volunteers’ page on a phone or tablet. Friday: ' + volF.replace('https://www.', '') + ' · Party: ' + volP.replace('https://www.', '') + ' · PIN: <strong>' + esc(pin) + '</strong>', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-copy="' + volF + '">Copy Friday link</button><button type="button" class="ghost" data-copy="' + volP + '">Copy Party link</button>' },
+          { id:'vol', b:'Send the volunteers their link and PIN', p:'Whoever works the check-in table needs the volunteers’ page on a phone or tablet. Friday: ' + volF.replace('https://www.', '') + ' · Saturday morning: ' + volM.replace('https://www.', '') + ' · Party: ' + volP.replace('https://www.', '') + ' · PIN: <strong>' + esc(pin) + '</strong>', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-copy="' + volF + '">Copy Friday link</button><button type="button" class="ghost" data-copy="' + volM + '">Copy morning link</button><button type="button" class="ghost" data-copy="' + volP + '">Copy Party link</button>' },
           { id:'links', b:'Make sure every guest has their app link', p:'On Attendees, any paid guest without “agenda link sent” needs one: click Email agenda link on their row. Guests check in from their app, so this matters.', who:'Jennifer’s team' },
           { id:'seat', b:'Finish seating and print the seating chart', p:'On Seating, check each session shows everyone seated and click Save seating. Then Print seating chart for the room.', who:'Jennifer’s team' },
           { id:'bags', b:'Get name tags and gift bags ready', p:'Name tags sorted A to Z by first name for Friday. Gift bags for agents and locals for Saturday (' + (cp ? cp.total : '—') + ' people).', who:'Jennifer’s team' }
@@ -2594,7 +2599,8 @@
           { id:'f-on', t:tm(cf, '3:20pm'), auto:true, b:'Check in button turns on in guests’ apps', p:'Nothing to click. Every paid guest sees “Check in for Friday arrival” at the top of their app.' + modeNote(cf) },
           { id:'f-run', t:'As guests arrive', b:'Scan, then hand out name tags', p:'Guests tap Check in and scan the flyer. Their name jumps to the top of the volunteers’ page: hand them their name tag and tap “Hand name tag ✓”. No phone or app trouble? Search their name and tap “Check in & name tag”. “Resend app link” emails them their link on the spot.', who:'Volunteers' }
         ].concat(agendaItems(0)) },
-        { k:'saturday', tab:'Saturday', h:'Saturday, January 9', sub:'Sessions + Vision Board Party', items:(function(){ var a = agendaItems(1), i = a.findIndex(function(x){ return /vision board party/i.test(x.b); }); if (i < 0) i = a.length; return a.slice(0, i).concat(SAT_PARTY, a.slice(i)); })() }
+        { k:'saturday', tab:'Saturday', h:'Saturday, January 9', sub:'Sessions + Vision Board Party', items:(function(){ var a = agendaItems(1), i = a.findIndex(function(x){ return /vision board party/i.test(x.b); }); if (i < 0) i = a.length; a = a.slice(0, i).concat(SAT_PARTY, a.slice(i));
+          var mi = (g.days && g.days[1] && g.days[1].items || []).filter(function(x){ return cm && x.id === cm.item; })[0], j = mi ? a.findIndex(function(x){ return x.agenda && x.b === (mi.title || 'Untitled'); }) : -1; if (j < 0) j = 0; return a.slice(0, j).concat(SAT_AM, a.slice(j)); })() }
       ];
       var done = {}; try { done = JSON.parse(localStorage.getItem('vbDays') || '{}'); } catch(e){}
       var tabs = D.map(function(d){ return [d.k, d.tab]; });
@@ -2617,7 +2623,7 @@
     var steps = [
       ['agent', '1-checkin-button.jpg', 'The Check in button appears', 'At ' + tf + ' Friday (' + tp + ' Saturday), a gold Check in button shows at the top of every guest’s app.'],
       ['agent', '2-scan.jpg', 'Tap it, then “Scan the check-in code”', 'Their camera opens. Camera not working? They tap “Show this screen at the table” and the team checks them in by name.'],
-      ['agent paper', 'flyer.jpg', 'Point the camera at the flyer', 'The flyer stands on the check-in table. Friday’s and Saturday’s flyers have different codes.'],
+      ['agent paper', 'flyer.jpg', 'Point the camera at the flyer', 'The flyer stands on the check-in table. Each check-in has its own flyer and code.'],
       ['agent', '3-checked-in.jpg', '“You’re checked in!”', 'They see this right away and walk up to the table.'],
       ['staff', '4-volunteers.jpg', 'Their name pops up for the volunteer', 'It appears under “Ready for a name tag” (or gift bag). Hand it over and tap “Hand name tag ✓”. No phone? Search the name and tap “Check in & name tag”.'],
       ['agent', '5-your-seat.jpg', 'They find their seat', 'In Schedule, a gold “Your seat · Table 4” tag shows on each session. Tapping it shows who’s at their table.']
@@ -2636,14 +2642,14 @@
     var cells = {
       auto: [
         ['Seating is saved', 'Once you click Save seating, each guest’s table shows in their app under every session.'],
-        ['Check in button turns on', 'Friday at ' + tf + ', Saturday at ' + tp + ' (Arizona time). Nobody clicks anything.'],
+        ['Check in button turns on', 'At each check-in’s set time (Friday ' + tf + ', Saturday party ' + tp + ', Arizona time). Nobody clicks anything.'],
         ['Scan is checked instantly', 'The app confirms the code and puts the guest’s name at the top of the volunteers’ page.'],
         ['Numbers update live', 'The Check-in tab counts who’s checked in and who has their name tag or gift bag.']
       ],
       staff: [
         ['Get the table ready', 'Print both flyers, finish seating, and send volunteers the link and PIN.'],
         ['Open the volunteers’ page', 'Flyer on the table. Phone or tablet open to that day’s page with the PIN.'],
-        ['Hand it over, tap ✓', 'Hand the name tag (Friday) or gift bag (Saturday), then tap “Hand ✓”. No phone? Search the name and check them in.'],
+        ['Hand it over, tap ✓', 'Hand the name tag (Friday) or gift bag (party), or point them to their table (Saturday morning), then tap ✓. No phone? Search the name and check them in.'],
         ['Help anyone stuck', '“Resend app link” emails a guest their app on the spot.']
       ],
       agent: [
@@ -2653,7 +2659,7 @@
         ['Find their seat', 'Open Schedule: a gold “Your seat · Table 4” tag shows on each session. Tap it to see who’s at their table.']
       ]
     };
-    var html = '<div class="fl-intro"><p>Two check-ins: <b>Friday arrival</b> (name tags) and the <b>Vision Board Party</b> (gift bags for agents and locals). Read each row left to right to see what each group does, and down a column to see what happens at the same moment.</p></div>';
+    var html = '<div class="fl-intro"><p>Three check-ins: <b>Friday arrival</b> (name tags), <b>Saturday morning</b> (show agents to their table) and the <b>Vision Board Party</b> (gift bags for agents and locals). Read each row left to right to see what each group does, and down a column to see what happens at the same moment.</p></div>';
     html += '<div class="fl"><div class="fl-corner"></div>' + cols.map(function(c, i){ return '<div class="fl-col"><span>' + (i + 1) + '</span>' + esc(c) + '</div>'; }).join('');
     lanes.forEach(function(l){
       html += '<div class="fl-lane ' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + esc(l[2]) + '</small></div>' + cells[l[0]].map(function(c, i){
@@ -2681,7 +2687,9 @@
   var ciT = null, ciFlowOpen = true, ciSub = 'how';
   function ciTeamLoad(){ return api('team-checkin').then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); } else $('ciTeam').innerHTML = '<p class="mail-help">Couldn’t load check-in. Refresh and try again.</p>'; }); }
   function ciUrl(s){ return SITE + '/vision-board/2027-agenda?ci=' + s.session + '&k=' + s.key; }
-  var CI_THING = { friday:'name tag', party:'gift bag' };
+  var CI_THING = { friday:'name tag', morning:'seat', party:'gift bag' };
+  var CI_WHO = { friday:'Paid agents · name tags', morning:'Paid agents · shown to their table', party:'Paid agents + confirmed locals · gift bags' };
+  var CI_DONE = { friday:'name tags handed', morning:'seated', party:'gift bags handed' };
   function ciTeamRender(){
     var tmf = function(x){ var m = x && /T(\d\d):(\d\d)/.exec(x.auto_at || ''); if (!m) return ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h >= 12 ? 'pm' : 'am'); };
     var sf = ciT.sessions.filter(function(x){ return x.session === 'friday'; })[0], sp = ciT.sessions.filter(function(x){ return x.session === 'party'; })[0];
@@ -2692,8 +2700,8 @@
       var mode = s.mode || 'off', vol = SITE + '/vision-board/checkin/' + s.session, when = ciWhen(s.auto_at);
       var note = { auto:'Auto: the Check in button appears in every eligible guest’s app on its own at ' + when + '. Nobody needs to do anything.',
         off:'Off: guests don’t see a Check in button, even after the auto time.', test:'Test: only test accounts (like Chelsea’s) see the button. Real guests see nothing.', on:'On: every eligible guest sees the Check in button now.' }[mode];
-      return '<div class="ci-card ' + s.session + '"><h3>' + esc(s.label) + '</h3><div class="who">' + (s.session === 'friday' ? 'Paid agents · name tags' : 'Paid agents + confirmed locals · gift bags') + '</div>' +
-        '<div class="ci-nums"><div><b>' + s.checked_in + '</b><span>of ' + s.total + ' checked in</span></div><div><b>' + s.gifts + '</b><span>' + CI_THING[s.session] + 's handed</span></div></div>' +
+      return '<div class="ci-card ' + s.session + '"><h3>' + esc(s.label) + '</h3><div class="who">' + CI_WHO[s.session] + '</div>' +
+        '<div class="ci-nums"><div><b>' + s.checked_in + '</b><span>of ' + s.total + ' checked in</span></div><div><b>' + s.gifts + '</b><span>' + CI_DONE[s.session] + '</span></div></div>' +
         '<div class="ci-switch" style="display:block"><b style="margin-bottom:8px">Check in button in the app <span class="ci-live ' + (s.open ? 'on">LIVE NOW' : 'off">NOT LIVE YET') + '</span></b><div class="ci-mode" role="group">' +
           ['auto','on','test','off'].map(function(m){ return '<button type="button" data-cimode="' + s.session + ':' + m + '" aria-pressed="' + (mode === m) + '">' + { auto:'Auto', off:'Off', test:'Test', on:'On now' }[m] + '</button>'; }).join('') +
         '</div><small style="display:block;margin-top:8px">' + note + '</small>' +
@@ -2730,20 +2738,26 @@
   }
   // what each flyer says: event name, day, time and place come from the live agenda
   function ciEvent(ss){
-    var F = ss === 'friday', g = s_guide(), day = (g.days || [])[F ? 0 : 1] || {}, it = null;
-    (day.items || []).forEach(function(x){ if (!it && (F ? /check.?in/i.test(x.title || '') : /vision board party/i.test(x.title || ''))) it = x; });
-    if (!it) it = (day.items || [])[F ? 0 : (day.items || []).length - 1] || {};
+    var g = s_guide(), days = g.days || [], sess = ciT && ciT.sessions.filter(function(x){ return x.session === ss; })[0], it = null, day = null;
+    var dayIx = ss === 'friday' ? 0 : 1, re = { friday:/check.?in/i, morning:/./, party:/vision board party/i }[ss];
+    // the agenda session linked to this check-in (the one guests are seated for); Friday's flyer uses the arrival item
+    days.forEach(function(d){ (d.items || []).forEach(function(x){ if (!it && ss !== 'friday' && sess && sess.item && x.id === sess.item){ it = x; day = d; } }); });
+    if (!it){ day = days[dayIx] || {}; (day.items || []).forEach(function(x){ if (!it && re.test(x.title || '') && ss !== 'morning') it = x; }); }
+    it = it || {}; day = day || {};
+    var dflt = { friday:['Friday, January 8', '3:30 – 5:00pm'], morning:['Saturday, January 9', '9:00am – 12:30pm'], party:['Saturday, January 9', '2:00 – 6:00pm'] }[ss];
+    var AP = function(t){ return t.replace(/\s*([ap])m/gi, function(_, x){ return ' ' + x.toUpperCase() + 'M'; }); };
     var m = /check.?in (?:starts|opens|begins) at ([0-9:]+\s*[ap]m)/i.exec(it.details || '');
-    return { name: F ? 'Friday Arrival' : 'Vision Board Party', day: (day.label || (F ? 'Friday, January 8' : 'Saturday, January 9')) + ', 2027',
-      time: (it.time || (F ? '3:30 – 5:00pm' : '2:00 – 6:00pm')).replace(/\s*([ap])m/gi, function(_, x){ return ' ' + x.toUpperCase() + 'M'; }),
-      opens: m ? 'Check-in opens at ' + m[1].replace(/\s*([ap])m/i, function(_, x){ return ' ' + x.toUpperCase() + 'M'; }) : '',
-      place: [it.location, (g.venue || {}).name].filter(Boolean).join(' · '), thing: CI_THING[ss], tag: F ? 'Welcome to the Crew!' : 'Let’s make it magic!' };
+    return { name: { friday:'Friday Arrival', morning:'Saturday Morning', party:'Vision Board Party' }[ss], session: ss === 'morning' ? (it.title || '') : '',
+      day: (day.label || dflt[0]) + ', 2027', time: AP(it.time || dflt[1]), opens: m ? 'Check-in opens at ' + AP(m[1]) : '',
+      place: [it.location, (g.venue || {}).name].filter(Boolean).join(' · '), thing: ss === 'morning' ? 'table' : CI_THING[ss],
+      tag: { friday:'Welcome to the Crew!', morning:'Good morning, Crew!', party:'Let’s make it magic!' }[ss],
+      line: ss === 'morning' ? 'Scan to check in and find your table.' : 'Scan to grab your ' + CI_THING[ss] + '.' };
   }
   var FLY_CSS = '@page{ size:letter; margin:0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ font-family:Jost,sans-serif; color:#14181d; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fbf9f5; }' +
     '.sheet{ width:8.5in; height:11in; display:flex; flex-direction:column; background:#fbf9f5; }' +
     '.top{ background:#002349; color:#fff; text-align:center; padding:.5in .6in .42in; position:relative; } .top:after{ content:""; position:absolute; left:.3in; right:.3in; top:.22in; bottom:.22in; border:1px solid rgba(184,153,90,.55); pointer-events:none; }' +
     '.kick{ font-size:13px; letter-spacing:.34em; color:#b8995a; } h1{ font-family:"Cormorant Garamond",serif; font-weight:500; font-size:74px; line-height:1; margin:14px 0 18px; }' +
-    '.day{ display:inline-block; font-size:22px; font-weight:500; letter-spacing:.2em; text-transform:uppercase; color:#d6b77a; padding:10px 0 0; border-top:1px solid rgba(214,183,122,.6); }' +
+    '.sess{ font-family:"Cormorant Garamond",serif; font-style:italic; font-size:26px; color:#fff; margin:-8px 0 14px; } .day{ display:inline-block; font-size:22px; font-weight:500; letter-spacing:.2em; text-transform:uppercase; color:#d6b77a; padding:10px 0 0; border-top:1px solid rgba(214,183,122,.6); }' +
     '.time{ font-family:"Cormorant Garamond",serif; font-size:44px; line-height:1.1; margin-top:6px; } .opens{ font-size:17px; letter-spacing:.04em; color:#fff; margin-top:4px; } .place{ font-size:15px; letter-spacing:.06em; color:rgba(255,255,255,.75); margin-top:8px; }' +
     '.mid{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:.2in .6in 0; } .cta{ font-family:"Cormorant Garamond",serif; font-size:44px; color:#002349; line-height:1; } .cta em{ color:#b8995a; font-style:italic; }' +
     '.qrwrap{ margin:16px 0 12px; padding:12px; border:2px solid #b8995a; background:#fff; } .qr{ width:3.1in; height:3.1in; padding:.15in; background:#fff; } .qr svg{ width:100%; height:100%; display:block; } .qr svg path, .qr svg rect[fill="#000000"]{ fill:#002349; }' +
@@ -2757,16 +2771,16 @@
       '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"><style>' + FLY_CSS + '</style></head><body>' +
       (printBtn ? '<button class="p" onclick="window.print()">Print this flyer</button>' : '') +
       '<div class="sheet"><div class="top"><div class="kick">JENNIFER SCHUMACHER · VISION BOARD CREW 2027</div><h1>' + esc(e.name) + '</h1>' +
-      '<div class="day">' + esc(e.day) + '</div><div class="time">' + esc(e.time) + '</div>' + (e.opens ? '<div class="opens">' + esc(e.opens) + '</div>' : '') + (e.place ? '<div class="place">' + esc(e.place) + '</div>' : '') + '</div>' +
-      '<div class="mid"><div class="cta">Check in <em>here</em></div><div class="qrwrap"><div class="qr">' + svg + '</div></div><div class="sub">' + esc(e.tag) + ' Scan to grab your ' + e.thing + '.</div></div>' +
-      '<div class="steps"><div class="st"><b>1</b><p>Open your <strong>Vision Board app</strong><br>(the link from your email)</p></div><div class="st"><b>2</b><p>Tap <strong>Check in</strong> at the top,<br>then scan this code</p></div><div class="st"><b>3</b><p>Grab your<br><strong>' + e.thing + '</strong>!</p></div></div>' +
+      (e.session ? '<div class="sess">' + esc(e.session) + '</div>' : '') + '<div class="day">' + esc(e.day) + '</div><div class="time">' + esc(e.time) + '</div>' + (e.opens ? '<div class="opens">' + esc(e.opens) + '</div>' : '') + (e.place ? '<div class="place">' + esc(e.place) + '</div>' : '') + '</div>' +
+      '<div class="mid"><div class="cta">Check in <em>here</em></div><div class="qrwrap"><div class="qr">' + svg + '</div></div><div class="sub">' + esc(e.tag) + ' ' + esc(e.line) + '</div></div>' +
+      '<div class="steps"><div class="st"><b>1</b><p>Open your <strong>Vision Board app</strong><br>(the link from your email)</p></div><div class="st"><b>2</b><p>Tap <strong>Check in</strong> at the top,<br>then scan this code</p></div><div class="st"><b>3</b><p>' + (e.thing === 'table' ? 'Find your<br><strong>table</strong>!' : 'Grab your<br><strong>' + e.thing + '</strong>!') + '</p></div></div>' +
       '<div class="foot">You can also scan with your phone’s camera. &nbsp;No phone? Our team will check you in by name.</div></div></body></html>';
   }
   function ciSignWrite(w, s, svg){ w.document.open(); w.document.write(flyerDoc(s, svg, true)); w.document.close(); }
   function ciFlyers(){
-    return '<p class="mail-help" style="margin:0">One flyer for each check-in. Print it and stand it on the check-in table. The event name, day, time and place come from the agenda, so they update if the agenda changes. Each QR code only works for its own event.</p><div class="fly-grid">' +
+    return '<p class="mail-help" style="margin:0">One flyer for each of the three check-ins. Print it and stand it on the check-in table. The event name, day, time and place come from the agenda, so they update if the agenda changes. Each QR code only works for its own event.</p><div class="fly-grid">' +
       ciT.sessions.map(function(s){ var e = ciEvent(s.session);
-        return '<div class="fly-card"><h3>' + esc(e.name) + '</h3><div class="who">' + esc(e.day.replace(', 2027', '')) + ' · ' + esc(e.time) + ' · hand out ' + e.thing + 's</div>' +
+        return '<div class="fly-card"><h3>' + esc(e.name) + '</h3><div class="who">' + esc(e.day.replace(', 2027', '')) + ' · ' + esc(e.time) + ' · ' + (e.thing === 'table' ? 'show everyone to their table' : 'hand out ' + e.thing + 's') + '</div>' +
           '<div class="fly-prev"><div class="ld">Loading preview…</div><iframe data-flyer="' + s.session + '" title="' + esc(e.name) + ' flyer" tabindex="-1"></iframe></div>' +
           '<div class="ci-acts" style="margin-top:16px"><button type="button" class="solid" data-cisign="' + s.session + '">Open &amp; print this flyer</button></div></div>';
       }).join('') + '</div>';
@@ -2790,7 +2804,7 @@
     var sb = e.target.closest('[data-cisub]'); if (sb){ ciSub = sb.dataset.cisub; ciTeamRender(); return; }
     var md = e.target.closest('[data-cimode]');
     if (md){
-      var parts = md.dataset.cimode.split(':'), ss = parts[0], m = parts[1], label = ss === 'friday' ? 'Friday arrival' : 'Vision Board Party';
+      var parts = md.dataset.cimode.split(':'), ss = parts[0], m = parts[1], label = { friday:'Friday arrival', morning:'Saturday morning', party:'Vision Board Party' }[ss];
       if (m === 'on' && !confirm('Turn ON check-in for ' + label + ' now? Every eligible guest will see the Check in button in their app right away.')) return;
       if (m === 'off' && !confirm('Turn ' + label + ' check-in OFF? It will NOT turn on by itself at the auto time until you choose Auto again.')) return;
       var body = {}; body[ss + '_mode'] = m;

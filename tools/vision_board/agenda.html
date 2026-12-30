@@ -1526,13 +1526,20 @@
   function azClock(iso){ return new Date(iso || Date.now()).toLocaleTimeString('en-US', { timeZone:'America/Phoenix', hour:'numeric', minute:'2-digit' }); }
   var CI_THING = { friday:'name tag', party:'gift bag' };
   function ciThing(s){ return CI_THING[s] || 'welcome gift'; }
+  // the table this guest sits at for the session linked to a check-in (Saturday morning has no hand-out, just seats)
+  function ciTable(it){ var t = it && it.item && (data.seats || []).filter(function(x){ return x.session === it.item; })[0]; return t ? (t.label || ('Table ' + t.table)) : ''; }
+  function ciNext(it, done){
+    var tb = ciTable(it);
+    if (it.session === 'morning') return tb ? 'Head to ' + esc(tb) + '.' : 'Find your seat inside.';
+    return done ? 'Enjoy! Your ' + ciThing(it.session) + ' is marked as picked up.' + (tb ? ' Your seat: ' + esc(tb) + '.' : '') : 'Grab your ' + ciThing(it.session) + ' at the check-in table.' + (tb ? ' Your seat: ' + esc(tb) + '.' : '');
+  }
   function ciItem(s){ return (data.checkins || []).filter(function(c){ return c.session === s; })[0]; }
   function renderCi(){
     var list = data.checkins || [];
     $('ciBar').hidden = !list.length;
     $('ciBar').innerHTML = list.map(function(c){
       return c.checked_in_at
-        ? '<div class="ci-done">' + TICK.replace('<svg', '<svg style="width:22px;height:22px;flex:none"') + '<div><b>Checked in · ' + esc(c.label) + '</b><br><span>' + azClock(c.checked_in_at) + (c.gift_at ? ' · ' + ciThing(c.session) + ' picked up' : ' · grab your ' + ciThing(c.session) + ' at the table') + '</span></div></div>'
+        ? '<div class="ci-done">' + TICK.replace('<svg', '<svg style="width:22px;height:22px;flex:none"') + '<div><b>Checked in · ' + esc(c.label) + '</b><br><span>' + azClock(c.checked_in_at) + (c.session === 'morning' ? (ciTable(c) ? ' · your seat: ' + esc(ciTable(c)) : '') : c.gift_at ? ' · ' + ciThing(c.session) + ' picked up' : ' · grab your ' + ciThing(c.session) + ' at the table') + '</span></div></div>'
         : '<button type="button" class="ci-go" data-ci="' + esc(c.session) + '">' + CI_ICON + 'Check in for ' + esc(c.label) + '</button>' +
           (c.test ? '<div style="font-size:12px;color:#c9d3df;text-align:center;margin-top:-2px">Test mode: only test accounts see this until the team turns check-in on.</div>' : '');
     }).join('');
@@ -1549,7 +1556,7 @@
     $('ciTitle').textContent = 'Check in';
     if (it.checked_in_at) { $('ciSheet').hidden = false; return ciShowOk(it); }
     $('ciBody').innerHTML = '<p style="margin:0 0 12px;color:var(--muted);font-size:15px">' + esc(it.label) + '</p>' +
-      '<ol class="ci-steps"><li><span>Head to the check-in table.</span></li><li><span>Tap <b>Scan the check-in code</b> and point your camera at the QR code on the table.</span></li><li><span>That’s it! You’re checked in. Grab your ' + ciThing(s) + '.</span></li></ol>' +
+      '<ol class="ci-steps"><li><span>Head to the check-in table.</span></li><li><span>Tap <b>Scan the check-in code</b> and point your camera at the QR code on the table.</span></li><li><span>That’s it! You’re checked in. ' + (s === 'morning' ? (ciTable(it) ? 'Head to ' + esc(ciTable(it)) + '.' : 'Find your seat.') : 'Grab your ' + ciThing(s) + '.') + '</span></li></ol>' +
       '<div class="ci-cam" id="ciCam" hidden><video id="ciVideo" playsinline muted></video><i></i></div>' +
       '<p class="ci-msg" id="ciMsg" role="status"></p>' +
       '<button type="button" class="btn solid" id="ciScan" style="width:100%">' + CI_ICON.replace('<svg', '<svg style="width:20px;height:20px;margin-right:8px"') + 'Scan the check-in code</button>' + ciPass();
@@ -1604,12 +1611,12 @@
       ci.busy = false;
       if (x.ok){
         var it = ciItem(x.session);
-        if (it){ it.checked_in_at = x.checked_in_at; it.gift_at = x.gift_at; } else (data.checkins = data.checkins || []).push({ session:x.session, label:x.label, checked_in_at:x.checked_in_at, gift_at:x.gift_at });
+        if (it){ it.checked_in_at = x.checked_in_at; it.gift_at = x.gift_at; it.item = it.item || x.item; } else (data.checkins = data.checkins || []).push({ session:x.session, label:x.label, item:x.item, checked_in_at:x.checked_in_at, gift_at:x.gift_at });
         ci.session = x.session; $('ciSheet').hidden = false; ciShowOk(ciItem(x.session)); renderCi(); load.sig = null;
         return;
       }
       var why = { closed: 'Check-in for ' + (x.label || 'this') + ' isn’t open yet. The team will turn it on when doors open.',
-                  not_eligible: (x.label === 'Friday arrival' ? 'Friday check-in is for the agents’ weekend. You’ll check in at the Vision Board Party on Saturday.' : 'This check-in isn’t part of your registration. Ask the check-in team for help.'),
+                  not_eligible: (x.label === 'Friday arrival' || x.label === 'Saturday morning' ? 'This check-in is for the agents’ weekend. You’ll check in at the Vision Board Party on Saturday.' : 'This check-in isn’t part of your registration. Ask the check-in team for help.'),
                   bad_code: 'That code didn’t work. Ask the check-in team, or show them the screen below.' }[x.error] || 'That didn’t go through. Ask the check-in team for help.';
       if ($('ciSheet').hidden || !$('ciMsg')){ openCi(s) || 0; }
       if (!$('ciMsg')){ $('ciTitle').textContent = 'Check in'; $('ciBody').innerHTML = '<p class="ci-msg err" id="ciMsg"></p>' + ciPass(); $('ciSheet').hidden = false; }
@@ -1620,7 +1627,7 @@
     ci.shownOk = true; var me = data.me || {};
     $('ciTitle').textContent = it.label;
     $('ciBody').innerHTML = '<div class="ci-ok"><div class="tick">' + TICK + '</div><h3>You’re checked in' + (me.first_name ? ', ' + esc(me.first_name) : '') + '!</h3>' +
-      '<p>' + (it.gift_at ? 'Enjoy! Your ' + ciThing(it.session) + ' is marked as picked up.' : 'Grab your ' + ciThing(it.session) + ' at the check-in table.') + '</p><p style="font-size:14px">' + azClock(it.checked_in_at) + ' · ' + esc(it.label) + '</p></div>' +
+      '<p>' + ciNext(it, !!it.gift_at) + '</p><p style="font-size:14px">' + azClock(it.checked_in_at) + ' · ' + esc(it.label) + '</p></div>' +
       '<button type="button" class="btn solid" id="ciDone" style="width:100%;margin-top:14px">Done</button>';
   }
   $('ciBar').addEventListener('click', function(e){ var b = e.target.closest('[data-ci]'); if (b) openCi(b.dataset.ci); });
