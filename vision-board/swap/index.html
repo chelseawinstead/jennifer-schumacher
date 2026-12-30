@@ -270,6 +270,8 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   .vbs-nav button{ width:48px; height:48px; border-radius:50%; border:1px solid var(--navy); background:#fff; color:var(--navy); font-size:22px; line-height:1; cursor:pointer; }
   .vbs-nav button:disabled{ opacity:.3; cursor:default; }
   .vbs-count{ font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:var(--warm); }
+  .vbs-note{ background:#faf5ec; border-left:4px solid #b08d57; padding:18px 22px; margin:6px 0 26px; font-size:16px; line-height:1.65; color:var(--ink); }
+  .vbs-note b{ display:block; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:#8a6a35; margin-bottom:6px; }
   .vbs-done{ background:#eef5f0; border-left:4px solid #2f6b4f; padding:20px 22px; margin:26px 0; font-size:17px; line-height:1.7; color:var(--ink); }
   .vbs-done button{ font:inherit; font-size:14px; background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; cursor:pointer; margin-top:8px; }
   .vbs-empty{ padding:24px 0; color:var(--muted); font-size:17px; border-top:1px solid var(--ink); border-bottom:1px solid var(--line); margin:26px 0 34px; }
@@ -302,6 +304,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     var n = esc(d.first_name);
     if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. We’ve emailed them their confirmation, so they’re all set. Thank you for passing it on!' : 'This seat-swap link isn’t active. If you need to pass on your seat, reach out to Jennifer.') + '</p>' + contact); return; }
     var html = '<h1>Passing on your seat, ' + n + '?</h1>' +
+      '<div class="vbs-note"><b>Please note</b>You’re welcome to reach out to anyone on the waitlist below to see who’s available and would like your seat. You and the person taking your seat are responsible for coordinating the swap and paying for the seat between yourselves. Jennifer’s team can’t handle refunds or payments for swaps.</div>' +
       '<p class="lede">We’re sorry you can’t make it! Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
       '<ol class="vbp-steps"><li><span>Flip through the waitlist below and reach out to anyone by text or call.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with…</b> on their card. That’s it! Your seat moves to them right away, and we’ll email them their confirmation.</span></li></ol>';
     html += '<h2 class="vbs-h2">The waitlist</h2>';
