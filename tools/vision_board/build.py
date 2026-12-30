@@ -75,7 +75,9 @@ def main():
     sw_head = re.sub(r"<title>.*?</title>", "<title>Pass on your seat | Vision Board Crew</title>", sw_head, flags=re.S)
     os.makedirs(os.path.join(out_dir, "swap"), exist_ok=True)
     with open(os.path.join(out_dir, "swap", "index.html"), "w", encoding="utf-8") as f:
-        f.write(sw_head + nav + sw + "\n" + footer)
+        # no website header or nav on this page: just the opening <body> tag, then the swap content
+        body_open = nav[:nav.index(">", nav.index("<body")) + 1]
+        f.write(sw_head + body_open + "\n" + sw + "\n" + footer[footer.index("</footer>") + len("</footer>"):].replace("</div>", "", 1))
 
     # local guests' free sign-up page (Vision Board Party, Saturday only)
     loc = open(os.path.join(HERE, "local-content.html"), encoding="utf-8").read()

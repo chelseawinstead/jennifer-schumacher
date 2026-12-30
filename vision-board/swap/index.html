@@ -184,47 +184,12 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
 <script src="site.js" defer></script>
 </head>
 <body>
-<div style="max-width: 1440px; margin: 0 auto; background: #ffffff;">
-<nav style="display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 22px 48px; border-bottom: 1px solid #ececec; position: sticky; top: 0; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); z-index: 20;">
-<div style="display: flex; flex-direction: column; gap: 9px;">
-<a href="./" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px;">
-<span class="brand-name" style="font-family: 'Cormorant Garamond', serif; font-size: 22px; letter-spacing: .18em; color: #14181d; font-weight: 500;">JENNIFER SCHUMACHER</span>
-<span class="brand-sub" style="font-size: 9.75px; letter-spacing: .3em; color: #9a968d; text-transform: uppercase;">Russ Lyon Sotheby&#39;s International Realty</span>
-</a>
-</div>
-<input type="checkbox" id="mnav" class="mnav-toggle">
-<label for="mnav" class="burger" aria-label="Menu"><span></span><span></span><span></span></label>
-<div class="navmenu" style="display: flex; gap: 26px; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #3a3f45; white-space: nowrap;">
-<a href="./" class="navlink" >Home</a>
-<a href="about" class="navlink">About</a>
-<a href="buy" class="navlink" >Buy</a>
-<a href="sell" class="navlink" >Sell</a>
-<a href="listings" class="navlink" >Listings</a>
-<a href="journal" class="navlink" >Little Black Book</a>
-</div>
-<div style="display: flex; align-items: center; gap: 20px;">
-<a href="tel:14803222593" style="font-size: 13px; letter-spacing: .1em; color: #14181d; white-space: nowrap;">(480) 322‑2593</a>
-<a href="tel:14803222593" style="border: 1px solid #002349; color: #002349; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; padding: 10px 20px;">Contact</a>
-</div>
-</nav>
-
-<div class="social-row" style="display: flex; gap: 10px; align-items: center; padding: 14px 48px 0;">
-<a href="https://www.instagram.com/schuliving/" target="_blank" rel="noopener" aria-label="Instagram" style="width: 28px; height: 28px; border: 1px solid #ddd9d1; border-radius: 999px; display: flex; align-items: center; justify-content: center;" class="hv1">
-<svg width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="#002349" stroke-width="1.4"><rect x="1.6" y="1.6" width="14.8" height="14.8" rx="4.4"></rect><circle cx="9" cy="9" r="3.7"></circle><circle cx="13.2" cy="4.8" r="1" fill="#002349" stroke="none"></circle></svg>
-</a>
-<a href="https://www.linkedin.com/in/schuliving/" target="_blank" rel="noopener" aria-label="LinkedIn" style="width: 28px; height: 28px; border: 1px solid #ddd9d1; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: .04em; color: #002349; font-weight: 500;" class="hv1">in</a>
-<a href="https://www.facebook.com/share/1DKZV25YTJ/?mibextid=wwXIfr" target="_blank" rel="noopener" aria-label="Facebook" style="width: 28px; height: 28px; border: 1px solid #ddd9d1; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-size: 16px; color: #002349; font-weight: 600;" class="hv1">f</a>
-<a href="https://www.youtube.com/@schuliving" target="_blank" rel="noopener" aria-label="YouTube" style="width: 28px; height: 28px; border: 1px solid #ddd9d1; border-radius: 999px; display: flex; align-items: center; justify-content: center;" class="hv1">
-<svg width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="#002349" stroke-width="1.3"><rect x="1.2" y="3.6" width="15.6" height="10.8" rx="3.2"></rect><path d="M7.4 6.6 L12 9 L7.4 11.4 Z" fill="#002349" stroke="none"></path></svg>
-</a>
-</div>
-
 <style>
   .vbp{ --navy:#002349; --ink:#14181d; --muted:#55585c; --warm:#9a968d; --stone:#f6f5f2; --line:#e4e1da; color:var(--ink); }
   .vbp *{ box-sizing:border-box; }
   :where(.vbp) :where(h1,h2,h3){ font-family:'Cormorant Garamond',serif; font-weight:400; margin:0; }
   :where(.vbp) p{ margin:0; }
-  .vbp-wrap{ max-width:760px; margin:0 auto; padding:110px 64px 120px; }
+  .vbp-wrap{ max-width:760px; margin:0 auto; padding:48px 64px 80px; }
   .vbp .kick{ font-size:12px; letter-spacing:.3em; text-transform:uppercase; color:var(--navy); display:block; margin-bottom:22px; }
   .vbp h1{ font-size:60px; line-height:1.05; margin-bottom:22px; }
   .vbp .lede{ font-size:18px; line-height:1.75; color:var(--muted); margin-bottom:12px; }
@@ -244,7 +209,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   .vbp-note{ background:var(--stone); padding:22px 24px; font-size:15px; line-height:1.7; color:var(--muted); }
   .vbp a:focus-visible,.vbp button:focus-visible{ outline:2px solid var(--navy); outline-offset:3px; }
   @media (max-width:820px){
-    .vbp-wrap{ padding:40px 0 80px; }
+    .vbp-wrap{ padding:20px 0 56px; }
     .vbp h1{ font-size:42px; }
     .vbp-pay{ grid-template-columns:1fr; gap:4px; }
     .vbp-pay dd{ margin-bottom:14px; }
@@ -283,6 +248,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   .vbs-hero .dt{ display:block; margin-top:12px; font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,.8); }
   .vbs-hero .tag{ display:inline-block; margin-top:18px; font-size:11px; letter-spacing:.28em; text-transform:uppercase; border:1px solid #d6ba8c; color:#d6ba8c; padding:7px 14px; }
   @media (max-width:520px){ .vbs-hero .ttl{ font-size:38px; } }
+  .vbp h1.vbs-h1{ font-size:clamp(22px, 5.6vw, 40px); white-space:nowrap; line-height:1.15; margin:0 0 26px; }
   .vbs-h2{ font-size:34px; margin:40px 0 4px; }
   @media (max-width:520px){ .vbs-card{ padding:26px 20px 20px; } .vbs-card .nm{ font-size:32px; } }
 </style>
@@ -310,9 +276,9 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     if (!d || !d.ok){ show('<h1>We couldn’t find this link.</h1><p class="lede">Use the link Jennifer sent you, or reach out to her directly.</p>' + contact); return; }
     var n = esc(d.first_name);
     if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. We’ve emailed them their confirmation, so they’re all set. Thank you for passing it on!' : 'This seat-swap link isn’t active. If you need to pass on your seat, reach out to Jennifer.') + '</p>' + contact); return; }
-    var html = '<h1>Passing on your seat, ' + n + '?</h1>' +
+    var html = '<h1 class="vbs-h1">We’re so sorry you can’t make it!</h1>' +
       '<div class="vbs-note"><b>Please note</b>You’re welcome to reach out to anyone on the waitlist below to see who’s available and would like your seat. You and the person taking your seat are responsible for coordinating the swap and paying for the seat between yourselves. Jennifer’s team can’t handle refunds or payments for swaps.</div>' +
-      '<p class="lede">We’re sorry you can’t make it! Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
+      '<p class="lede">Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
       '<ol class="vbp-steps"><li><span>Flip through the waitlist below and reach out to anyone by text or call.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with…</b> on their card. That’s it! Your seat moves to them right away, and we’ll email them their confirmation.</span></li></ol>';
     html += '<h2 class="vbs-h2">The waitlist</h2>';
     if (!(d.people || []).length) html += '<p class="vbs-empty">No one is on the waitlist right now. Check back soon, or reach out to Jennifer.</p>';
@@ -326,7 +292,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
         ('<button type="button" class="vbs-pick" data-pid="' + esc(p.pid) + '" data-name="' + esc(p.first_name + ' ' + p.last_name) + '">I swapped with ' + esc(p.first_name) + ' ✓</button>') + '</article>';
     }).join('') + '</div>' +
       (d.people.length > 1 ? '<div class="vbs-nav"><button type="button" id="vbsPrev" aria-label="Previous person">&#8592;</button><span class="vbs-count" id="vbsCount">1 of ' + d.people.length + '</span><button type="button" id="vbsNext" aria-label="Next person">&#8594;</button></div>' : '') + '</div>';
-    show(html + contact);
+    show(html);
     deck();
   }
   function deck(){
@@ -354,44 +320,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
 })();
 </script>
 
-<footer style="background: #0b1620; color: #8ca0b3; padding: 72px 64px 40px;">
-<div class="footgrid" style="display: grid; grid-template-columns: 340px 150px minmax(180px, 1fr) 420px; gap: 32px; padding-bottom: 48px; border-bottom: 1px solid rgba(255,255,255,.1);">
-<div style="position: relative;">
-<div style="font-family: 'Cormorant Garamond', serif; font-size: 22px; letter-spacing: .2em; color: #fff; margin-bottom: 14px;">JENNIFER SCHUMACHER</div>
-<p style="font-size: 14px; line-height: 1.7; font-weight: 300; margin: 0; max-width: 300px;">Luxury real estate across Scottsdale, Paradise Valley, Phoenix, and the greater Valley. Seamless, stress-free, and successful, because you deserve the best.</p>
-<img src="images/schumacher-living-white.png" alt="Schumacher Living" class="sl-logo" style="width: 150px; height: auto; display: block; position: absolute; left: 0; top: 147px; opacity: .92;">
-</div>
-<div>
-<div style="font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #5f7488; margin-bottom: 18px;">Explore</div>
-<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; font-weight: 300;">
-<a href="./" class="navlink">Home</a><a href="about" class="navlink">About</a><a href="buy" class="navlink">Buy a Home</a><a href="sell" class="navlink">Sell Your Home</a><a href="listings" class="navlink">Featured Listings</a><a href="journal" class="navlink">Little Black Book</a>
-</div>
-</div>
-<div>
-<div style="font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #5f7488; margin-bottom: 18px;">Contact</div>
-<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; font-weight: 300;">
-<a href="tel:14803222593">(480) 322‑2593</a>
-<a href="mailto:jennifer@schumacherliving.com" data-on-click="copyEmail" style="align-self: flex-start;">jennifer@schumacherliving.com</a>
-<div data-if="copied">
-<span style="font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #8ea4ba;">Address copied</span>
-</div>
-<span>6900 E. Camelback Rd., Suite 110<br>Scottsdale, AZ 85251</span>
-</div>
-</div>
-<div style="position: relative;">
-<div style="font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #5f7488; margin-bottom: 18px;">Brokerage</div>
-<p style="font-size: 14px; line-height: 1.7; font-weight: 300; margin: 0;">Sotheby&#8217;s International Realty is a registered trademark licensed to Sotheby&#8217;s International Realty Affiliates LLC. Each Office Is Independently Owned and Operated. All material presented herein is intended for informational purposes only.</p>
-<img src="images/russ-lyon-sothebys-white-trim.png" alt="Russ Lyon Sotheby&#39;s International Realty" class="rl-logo" style="width: 300px; height: auto; display: block; position: absolute; left: 0; top: 157px;">
-</div>
-</div>
-<div style="display: flex; align-items: center; justify-content: space-between; padding-top: 26px; font-size: 12px; letter-spacing: .1em; color: #8ea4ba;">
-<span>&#169; 2026 Jennifer Schumacher, PLLC. All rights reserved</span>
-<span style="display: inline-flex; align-items: center; gap: 9px;">
-<span>AZ License #SA659792000 · Equal Housing Opportunity</span>
-<img src="images/equal-housing-white-mark.png" alt="Equal Housing Opportunity" style="height: 19px; width: auto; display: block; flex: none;">
-</span>
-</div>
-</footer>
-</div>
+
+
 </body>
 </html>

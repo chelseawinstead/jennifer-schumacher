@@ -85,7 +85,20 @@
   .acts button:hover{ border-color:var(--navy); color:var(--navy); }
   .acts button.pay{ background:var(--navy); border-color:var(--navy); color:#fff; }
   .acts button.danger:hover{ border-color:var(--red); color:var(--red); }
-  .notes{ width:100%; min-width:160px; font:inherit; font-size:13px; border:1px solid transparent; background:var(--stone); padding:6px 8px; resize:vertical; min-height:34px; }
+  .acts2{ display:flex; gap:6px; align-items:flex-start; min-width:0; }
+  .acts2 > button{ flex:1 1 auto; white-space:nowrap; background:#fff; border:1px solid #cfcbc2; padding:8px 12px; font-size:13px; color:var(--ink); }
+  .acts2 > button.pay{ background:var(--navy); border-color:var(--navy); color:#fff; }
+  .more{ position:relative; }
+  .more > summary{ list-style:none; cursor:pointer; border:1px solid #cfcbc2; background:#fff; padding:8px 12px; font-size:13px; white-space:nowrap; color:var(--ink); user-select:none; }
+  .more > summary::-webkit-details-marker{ display:none; }
+  .more > summary::after{ content:' \25BE'; color:var(--warm); }
+  .more[open] > summary, .more > summary:hover{ border-color:var(--navy); color:var(--navy); }
+  .more .menu{ position:absolute; right:0; top:calc(100% + 4px); z-index:30; min-width:210px; background:#fff; border:1px solid var(--line); box-shadow:0 12px 30px rgba(0,35,73,.14); padding:6px; display:grid; }
+  .more .menu button{ text-align:left; background:none; border:0; padding:9px 12px; font-size:14px; color:var(--ink); }
+  .more .menu button:hover{ background:var(--stone); color:var(--navy); }
+  .more .menu button.danger{ color:var(--red); }
+  .more .menu button.pay{ font-weight:600; color:var(--navy); }
+  .notes{ width:100%; min-width:160px; font:inherit; font-size:13px; line-height:1.45; border:1px solid transparent; background:var(--stone); padding:6px 8px; resize:vertical; min-height:34px; field-sizing:content; max-height:140px; }
   .notes:focus{ outline:0; border-color:var(--navy); background:#fff; }
   .empty{ padding:48px 12px; color:var(--muted); text-align:center; }
   .mail-wrap{ position:fixed; inset:0; background:rgba(20,24,29,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:20; }
@@ -887,6 +900,13 @@
   function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(function(){ el.classList.remove('on'); }, 2600); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function az(iso, opts){ return new Date(iso).toLocaleString('en-US', Object.assign({ timeZone:'America/Phoenix' }, opts)); }
+  // one main button, the rest tucked into a "More" menu so rows stay tidy
+  function actsHtml(b){
+    if (b.length <= 1) return '<div class="acts2">' + b.join('') + '</div>';
+    var i = b.findIndex(function(x){ return x.indexOf('class="pay"') > -1; }); if (i < 0) i = 0;
+    var main = b[i], rest = b.filter(function(_, k){ return k !== i; });
+    return '<div class="acts2">' + main + '<details class="more"><summary>More</summary><div class="menu">' + rest.join('') + '</div></details></div>';
+  }
   function short(iso){ return az(iso, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
   function money(n){ return '$' + Number(n).toLocaleString(); }
 
@@ -1021,7 +1041,7 @@
         '<td data-l="Contact"><a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a><div><a href="tel:'+esc((r.phone||'').replace(/[^\d+]/g,''))+'">'+esc(r.phone)+'</a></div></td>' +
         '<td data-l="Mailing address">'+esc(r.street)+(r.street2?'<br>'+esc(r.street2):'')+'<br>'+esc(r.city)+', '+esc(r.state)+' '+esc(r.zip)+'</td>' +
         '<td data-l="Status"><span class="pill '+r.status+'">'+status+'</span>'+extra+'</td>' +
-        '<td data-l="Actions"><div class="acts">'+b.join('')+'</div></td>' +
+        '<td data-l="Actions">'+actsHtml(b)+'</td>' +
         '<td data-l="Notes"><textarea class="notes" rows="1" placeholder="Add a note" aria-label="Notes for '+esc(r.code)+'">'+esc(r.notes||'')+'</textarea></td>' +
       '</tr>';
     }).join('');
@@ -1117,7 +1137,7 @@
         '<td data-l="Seated in">' + (off ? '' : spkSessionNames(r) + spkSeats(r)) + '</td>' +
         '<td data-l="Status"><span class="pill ' + (off ? 'cancelled' : 'speaker') + '">' + (off ? 'Removed' : 'In seating \u00b7 no seat used') + '</span>' +
           (!off ? '<div class="sub" style="margin-top:6px">' + (r.agenda_link_sent_at ? 'App link sent ' + short(r.agenda_link_sent_at) : 'No app link sent') + '</div>' : '') + '</td>' +
-        '<td data-l="Actions"><div class="acts">' + b.join('') + '</div></td>' +
+        '<td data-l="Actions">' + actsHtml(b) + '</td>' +
         '<td data-l="Notes"><textarea class="notes" rows="1" placeholder="Add a note" aria-label="Notes for ' + esc(r.code) + '">' + esc(r.notes || '') + '</textarea></td></tr>';
     });
     var rowsB = fromAgenda.map(function(a){
@@ -1213,7 +1233,7 @@
         '<td data-l="Contact"><a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a><div><a href="tel:'+esc((r.phone||'').replace(/[^\d+]/g,''))+'">'+esc(r.phone)+'</a></div></td>' +
         '<td data-l="Mailing address">'+esc(r.street)+(r.street2?'<br>'+esc(r.street2):'')+'<br>'+esc(r.city)+', '+esc(r.state)+' '+esc(r.zip)+'</td>' +
         '<td data-l="Status"><span class="pill '+r.status+'">'+status+'</span>'+extra+'</td>' +
-        '<td data-l="Actions"><div class="acts">'+b.join('')+'</div></td>' +
+        '<td data-l="Actions">'+actsHtml(b)+'</td>' +
         '<td data-l="Notes"><textarea class="notes" rows="1" placeholder="Add a note" aria-label="Notes for '+esc(r.code)+'">'+esc(r.notes||'')+'</textarea></td></tr>';
     }).join('');
     $('updated').textContent = 'Updated ' + az(new Date().toISOString(), { hour:'numeric', minute:'2-digit' }) + ' AZ';
@@ -2130,6 +2150,12 @@
       return r;
     });
   }
+  // "More" menus: only one open at a time; close on outside click or after picking an item
+  document.addEventListener('click', function(e){
+    var own = e.target.closest('details.more');
+    document.querySelectorAll('details.more[open]').forEach(function(d){ if (d !== own) d.removeAttribute('open'); });
+    if (own && e.target.closest('.menu button')) own.removeAttribute('open');
+  });
   $('rows').addEventListener('click', function(e){
     var btn = e.target.closest('button[data-act]'); if (!btn) return;
     var id = btn.closest('tr').dataset.id;
