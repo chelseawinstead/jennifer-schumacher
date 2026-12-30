@@ -276,7 +276,8 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     var h = '<h1>Awesome, ' + esc(j.first_name) + '! You’re taking ' + o + '’s seat.</h1>';
     if (paid) h += '<div class="vbs-done"><b>Thank you!</b> We’ve let Jennifer know you paid ' + o + '. Once her team confirms the swap, you’ll get a confirmation email with your personal event app link.</div>';
     else h += '<p class="lede">One last step: reach out to ' + o + ' to pay for the seat. Here’s how:</p>' +
-      '<ol class="vbp-steps"><li><span>Text or call ' + o + ' using the buttons below.</span></li><li><span>Pay ' + o + ' for the seat (' + money(d.price) + ') however the two of you agree. Please don’t send payment to Jennifer or her team.</span></li><li><span>Come back here and tap <b>I’ve paid ' + o + '</b> so we know. Once Jennifer’s team confirms, you’ll get your confirmation email and event app link.</span></li></ol>';
+      '<ol class="vbp-steps"><li><span>Text or call ' + o + ' using the buttons below.</span></li><li><span>Pay ' + o + ' for the seat (' + money(d.price) + ') however the two of you agree. Please don’t send payment to Jennifer or her team.</span></li><li><span>Come back here and tap <b>I’ve paid ' + o + '</b>. That makes the seat officially yours, and we’ll email your confirmation and event app link.</span></li></ol>' +
+      '<p class="sub" style="text-align:center">We also emailed you this page’s link, so you can come back anytime.</p>';
     h += '<div class="vbn-card"><div class="k">Your seat is coming from</div><div class="nm">' + esc(d.old_first + ' ' + (d.old_last || '')) + '</div>' +
       (d.old_phone ? '<div class="num">' + esc(d.old_phone) + '</div><div class="vbn-row"><a class="vbn-btn" href="sms:' + esc(tel(d.old_phone)) + '">' + ICON_TXT + 'Text ' + o + '</a><a class="vbn-btn ghost" href="tel:' + esc(tel(d.old_phone)) + '">' + ICON_CALL + 'Call ' + o + '</a></div>' : '') + '</div>';
     if (!paid) h += '<button type="button" class="vbn-btn gold" id="paidBtn">I’ve paid ' + o + ' ✓</button>';
@@ -284,7 +285,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   }
   function render(){
     if (!d || !d.ok){ show('<h1>We couldn’t find this link.</h1><p class="lede" style="text-align:center">Use the link Jennifer sent you, or reach out to her directly.</p>' + contact); return; }
-    if (d.closed){ show(d.done_first ? '<h1>You’re all set, ' + esc(d.done_first) + '!</h1><div class="vbs-done">The seat is yours. Check your email for your confirmation and your personal event app link.</div>' + contact
+    if (d.closed){ show(d.done_first ? '<h1>You’re in, ' + esc(d.done_first) + '! 🎉</h1><div class="vbs-done"><b>Thank you for taking care of payment.</b> The seat is officially yours. We just emailed your confirmation with your personal event app link. We can’t wait to see you in January!</div>' + contact
       : '<h1>This link isn’t active anymore.</h1><p class="lede" style="text-align:center">If you’re taking someone’s seat, reach out to Jennifer.</p>' + contact); return; }
     show(d.joined ? next() : form());
     var f = document.getElementById('joinForm'); if (f) f.addEventListener('submit', submit);
@@ -307,7 +308,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   }
   function markPaid(e){
     var b = e.currentTarget;
-    if (!confirm('Have you paid ' + d.old_first + ' for the seat? We’ll let Jennifer know.')) return;
+    if (!confirm('Have you paid ' + d.old_first + ' for the seat? This makes the seat officially yours.')) return;
     b.disabled = true;
     fetch(API + '?action=swap-join-paid', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ k:k }) })
       .then(function(x){ return x.json(); }).then(function(x){ if (x && x.ok){ d = x; render(); window.scrollTo({ top:0, behavior:'smooth' }); } else { b.disabled = false; alert('That didn’t save. Please try again.'); } },

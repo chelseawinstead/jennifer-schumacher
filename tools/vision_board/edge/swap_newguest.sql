@@ -57,19 +57,24 @@ begin
   -- anyone who filled out this form earlier goes back to the regular waitlist
   update vision_board.registrations set swap_for = null, swap_paid_said_at = null where swap_for = r.id and id <> nid and status <> 'paid';
   update vision_board.registrations set swap_pending_with = nid, swap_requested_at = now() where id = r.id;
-  return vision_board.swap_join_page(p_k);
+  return vision_board.swap_join_page(p_k) || jsonb_build_object('new_id', nid);
 end $function$;
 
--- the new guest taps "I've paid"
+-- the new guest taps "I've paid": that completes the swap
 create or replace function vision_board.swap_join_paid(p_k uuid)
  returns jsonb language plpgsql set search_path to 'vision_board','extensions','pg_catalog'
 as $function$
-declare r vision_board.registrations;
+declare r vision_board.registrations; n vision_board.registrations; res jsonb;
 begin
   select * into r from vision_board.registrations where swap_invite = p_k and track = 'paid' and status = 'paid' and swap_started_at is not null;
   if not found then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
-  update vision_board.registrations set swap_paid_said_at = coalesce(swap_paid_said_at, now()) where id = r.swap_pending_with and swap_for = r.id;
-  return vision_board.swap_join_page(p_k);
+  select * into n from vision_board.registrations where id = r.swap_pending_with and swap_for = r.id and status = 'waitlist';
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_joined'); end if;
+  -- they say they've paid: the seat is officially theirs. The old guest goes to Cancelled, seats move.
+  update vision_board.registrations set swap_paid_said_at = coalesce(swap_paid_said_at, now()) where id = n.id;
+  res := vision_board.team_action(r.id, 'swap', n.id::text);
+  if not coalesce((res->>'ok')::boolean, false) then return res; end if;
+  return vision_board.swap_join_page(p_k) || jsonb_build_object('done', true, 'new_id', n.id, 'old_id', r.id);
 end $function$;
 
 -- the guest's own seat-swap page: their new guest (if any) shows first; people set aside for someone else's seat don't show

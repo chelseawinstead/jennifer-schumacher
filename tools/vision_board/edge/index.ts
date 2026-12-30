@@ -26,7 +26,7 @@ function corsFor(origin: string | null) {
 const clean = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = ["hold", "waitlist", "offer", "paid", "agenda", "local_confirm", "local_waitlist", "local_offer", "swap_link", "swap_confirm"] as const;
+const KINDS = ["hold", "waitlist", "offer", "paid", "agenda", "local_confirm", "local_waitlist", "local_offer", "swap_link", "swap_confirm", "swap_joined", "swap_goodbye"] as const;
 type Kind = typeof KINDS[number];
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -37,7 +37,7 @@ function azTime(iso: string | null) {
 
 // ---------- email rendering ----------
 type Tpl = { subject: string; heading: string; body: string };
-type Guest = { id: string; first_name: string; last_name: string; email: string; code: string; amount: number; hold_expires_at: string | null; swapped_with_name?: string | null };
+type Guest = { id: string; first_name: string; last_name: string; email: string; code: string; amount: number; hold_expires_at: string | null; swapped_with_name?: string | null; swap_for_name?: string | null; swap_for_phone?: string | null; swap_join_key?: string | null };
 type Settings = { zelle_to: string | null; hotel_code: string | null; email_templates: Record<string, Tpl>; mailer_url: string | null; mailer_token: string | null; guide_passcode?: string | null };
 
 function fill(s: string, g: Guest, st: Settings) {
@@ -49,7 +49,9 @@ function fill(s: string, g: Guest, st: Settings) {
     payment_link: `${SITE}/vision-board/pay?r=${g.id}`,
     agenda_link: `${SITE}/vision-board/2027-agenda?r=${g.id}`,
     swap_link: `${SITE}/vision-board/swap?r=${g.id}`,
-    swapped_with: g.swapped_with_name || "the agent you swapped with",
+    swapped_with: g.swapped_with_name || g.swap_for_name || "the agent you swapped with",
+    swap_partner_phone: g.swap_for_phone || "",
+    swap_join_link: g.swap_join_key ? `${SITE}/vision-board/swap/new?k=${g.swap_join_key}` : `${SITE}/vision-board`,
   };
   return String(s || "").replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
@@ -117,8 +119,8 @@ async function loadSettings(): Promise<Settings> {
 }
 async function loadGuest(where: { id?: string; code?: string }): Promise<(Guest & { status: string }) | null> {
   const rows = where.id
-    ? await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name from vision_board.registrations where id = ${where.id}`
-    : await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name from vision_board.registrations where code = ${where.code!}`;
+    ? await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swap_for) as swap_for_name, (select x.phone from vision_board.registrations x where x.id = registrations.swap_for) as swap_for_phone, (select x.swap_invite::text from vision_board.registrations x where x.id = registrations.swap_for) as swap_join_key from vision_board.registrations where id = ${where.id}`
+    : await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swap_for) as swap_for_name, (select x.phone from vision_board.registrations x where x.id = registrations.swap_for) as swap_for_phone, (select x.swap_invite::text from vision_board.registrations x where x.id = registrations.swap_for) as swap_join_key from vision_board.registrations where code = ${where.code!}`;
   if (!rows.length) return null;
   const r = rows[0];
   return { ...r, hold_expires_at: r.hold_expires_at ? new Date(r.hold_expires_at).toISOString() : null } as Guest & { status: string };
@@ -218,7 +220,7 @@ Deno.serve(async (req) => {
       if (!UUID.test(id)) return json({ ok: false }, 404);
       const [row] = await sql`select vision_board.seat_swap_pick(${id}::uuid, ${clean(b.pid, 60)}) as d`;
       // the swap is done: send the new guest their swap confirmation (pay the other agent, plus their app link) from Jennifer's Gmail
-      if (row.d.ok && row.d.done && row.d.new_id) EdgeRuntime.waitUntil(sendKind(String(row.d.new_id), "swap_confirm", "swap"));
+      if (row.d.ok && row.d.done && row.d.new_id) EdgeRuntime.waitUntil(Promise.all([sendKind(String(row.d.new_id), "swap_confirm", "swap"), sendKind(id, "swap_goodbye", "swap")]));
       return json(row.d, row.d.ok ? 200 : 409);
     }
 
@@ -245,6 +247,9 @@ Deno.serve(async (req) => {
       if (f.phone.replace(/\D/g, "").length < 10) return json({ ok: false, error: "phone" }, 400);
       const [row] = await sql`select vision_board.swap_join(${k}::uuid, ${f.first}, ${f.last}, ${f.email}, ${f.phone},
         ${f.street}, ${f.street2}, ${f.city}, ${f.state}, ${f.zip}, ${f.company}) as d`;
+      // thank-you email: coordinate with the guest whose seat they're taking, pay them, then tap "I've paid" (link back to this page)
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      if (row.d.ok && row.d.new_id) EdgeRuntime.waitUntil(sendKind(String(row.d.new_id), "swap_joined", "guest"));
       return json(row.d, row.d.ok ? 200 : 409);
     }
     if (req.method === "POST" && action === "swap-join-paid") {
@@ -252,6 +257,9 @@ Deno.serve(async (req) => {
       const k = clean(b.k, 40);
       if (!UUID.test(k)) return json({ ok: false }, 404);
       const [row] = await sql`select vision_board.swap_join_paid(${k}::uuid) as d`;
+      // the seat is theirs: "you're in" email with their app link, and a goodbye to the guest who passed it on
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      if (row.d.ok && row.d.done) EdgeRuntime.waitUntil(Promise.all([sendKind(String(row.d.new_id), "swap_confirm", "swap"), sendKind(String(row.d.old_id), "swap_goodbye", "swap")]));
       return json(row.d, row.d.ok ? 200 : 409);
     }
 
@@ -585,7 +593,7 @@ Deno.serve(async (req) => {
         const [row] = await sql`select vision_board.team_action(${clean(b.id, 40)}::uuid, ${clean(b.action, 20)}, ${b.value == null ? null : clean(b.value, 2000)}) as r`;
         // Complete swap: the new guest gets their swap confirmation (pay the other agent, plus their app link)
         // @ts-ignore EdgeRuntime is provided by Supabase
-        if (row.r.ok && clean(b.action, 20) === "swap" && row.r.new_id && row.r.track === "paid") EdgeRuntime.waitUntil(sendKind(String(row.r.new_id), "swap_confirm", "team"));
+        if (row.r.ok && clean(b.action, 20) === "swap" && row.r.new_id && row.r.track === "paid") EdgeRuntime.waitUntil(Promise.all([sendKind(String(row.r.new_id), "swap_confirm", "team"), sendKind(clean(b.id, 40), "swap_goodbye", "team")]));
         return json(row.r, row.r.ok ? 200 : 409);
       }
 

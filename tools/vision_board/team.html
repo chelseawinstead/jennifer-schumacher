@@ -963,7 +963,8 @@
     if (t==='all') return r.status !== 'not_invited';
     if (t==='closed') return isClosed(r);
     if (t==='cancelled') return isClosed(r);
-    if (t==='swap') return r.status==='paid' && !!(r.swap_started_at || r.swap_pending_with);
+    if (t==='swap') return (r.status==='paid' && !!(r.swap_started_at || r.swap_pending_with)) || (r.status==='waitlist' && !!r.swap_for);
+    if (t==='waitlist') return r.status==='waitlist' && !r.swap_for;
     // someone handing off their seat still holds it, but shows only under Swap in progress so the Paid count is people who are coming
     if (t==='paid') return r.status==='paid' && !(r.swap_started_at || r.swap_pending_with);
     return r.status===t;
@@ -989,7 +990,7 @@
     $('thead').innerHTML = GUEST_HEAD;
     if (L) return renderLocal(s, regs);
     var count = function(st){ return regs.filter(function(r){ return r.status===st; }).length; };
-    var paid = count('paid'), pend = count('pending'), wait = count('waitlist');
+    var paid = count('paid'), pend = count('pending'), wait = regs.filter(function(r){ return r.status==='waitlist' && !r.swap_for; }).length;
     var left = Math.max(s.capacity - paid - pend, 0);
     var pctPaid = 100*paid/s.capacity, pctHold = 100*pend/s.capacity;
     var tile = function(tab, cls, big, lbl, extra){
@@ -1000,7 +1001,7 @@
         '<div class="meter"><i style="width:'+pctPaid+'%;background:#fff"></i><i style="width:'+pctHold+'%;background:#d6b77a"></i></div>') +
       tile('paid', '', regs.filter(function(r){ return inTab(r, 'paid'); }).length, 'Paid &amp; confirmed') +
       tile('pending', '', pend, 'Holding a seat, awaiting Zelle') +
-      tile('swap', '', regs.filter(function(r){ return inTab(r, 'swap'); }).length, 'Swap in progress') +
+      tile('swap', '', regs.filter(function(r){ return r.status==='paid' && inTab(r, 'swap'); }).length, 'Swap in progress') +
       tile('waitlist', '', wait, 'On the waitlist') +
       tile('paid', 'money', money(regs.filter(function(r){ return r.status === 'paid'; }).reduce(function(a, r){ return a + (r.amount == null ? s.price : Number(r.amount)); }, 0)), 'Collected');
     var tcap = s.team_capacity || s.capacity, taken = paid + pend;
@@ -1021,7 +1022,7 @@
     // waitlist shows in the order people joined; everything else newest first
     list.sort(function(a,b){ return (a.status==='waitlist' && b.status==='waitlist') ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at); });
     shown = list; $('csvBtn').textContent = 'Download spreadsheet (' + list.length + ')';
-    var waitOrder = regs.filter(function(r){ return r.status==='waitlist'; }).sort(function(a,b){ return a.created_at.localeCompare(b.created_at); }).map(function(r){ return r.id; });
+    var waitOrder = regs.filter(function(r){ return r.status==='waitlist' && !r.swap_for; }).sort(function(a,b){ return a.created_at.localeCompare(b.created_at); }).map(function(r){ return r.id; });
 
     if (!list.length){
       $('rows').innerHTML = '<tr><td colspan="7" class="empty">' + (regs.length ? 'No one matches this view.' : 'No registrations yet. They’ll appear here as soon as someone signs up.') + '</td></tr>';
@@ -1029,7 +1030,7 @@
     }
     $('rows').innerHTML = list.map(function(r){
       var status = { paid: Number(r.amount) === 0 ? 'Confirmed · no payment' : 'Paid', pending:'Awaiting payment', waitlist: r.offer_expired_at ? 'Offer expired' : 'Waitlist', expired:'Cancelled', cancelled: r.swapped_with ? 'Swapped' : 'Cancelled', not_invited:'Not invited' }[r.status];
-      var extra = '', inSwap = inTab(r, 'swap'), swp = r.swap_pending_with && r.status==='paid' ? regBy(r.swap_pending_with) : null;
+      var extra = '', inSwap = r.status==='paid' && inTab(r, 'swap'), swp = r.swap_pending_with && r.status==='paid' ? regBy(r.swap_pending_with) : null;
       if (r.status==='pending' && r.hold_expires_at){
         var hrs = (new Date(r.hold_expires_at) - Date.now())/36e5;
         extra = '<div class="due' + (hrs < 12 ? ' soon' : '') + '">Hold ends ' + short(r.hold_expires_at) + '</div>';
@@ -1037,26 +1038,27 @@
       if (r.status==='paid' && r.paid_at) extra = '<div class="sub" style="margin-top:6px">Paid ' + short(r.paid_at) + '</div>' +
         '<div class="sub">' + (r.directory_opt_in ? 'In the Crew list' : 'Not in the Crew list') + (r.agenda_link_sent_at ? ' \u00b7 agenda link sent' : '') + '</div>';
       if (r.status==='waitlist') extra = '<div class="sub" style="margin-top:6px">#' + (waitOrder.indexOf(r.id)+1) + ' in line' + (r.offer_expired_at ? ' · didn’t pay by ' + short(r.offer_expired_at) : '') + '</div>';
-      if (r.status==='waitlist' && r.swap_for){ var giver = regBy(r.swap_for); if (giver) extra += '<div class="swapbox">Taking <b>' + esc(giver.first_name + ' ' + giver.last_name) + '</b>’s seat (filled out the new-guest form)' + (r.swap_paid_said_at ? '. Says they’ve paid.' : '.') + '</div>'; }
+      if (r.status==='waitlist' && r.swap_for){ var giver = regBy(r.swap_for); if (giver) extra = '<div class="swapbox"><b>Swap in progress:</b> changing seats with <b>' + esc(giver.first_name + ' ' + giver.last_name) + '</b> (' + esc(giver.code) + ')<br>Came from the link for someone not on the waitlist. Once they pay ' + esc(giver.first_name) + ' and tap “I’ve paid,” the seat is theirs.</div>'; }
       if (r.status==='not_invited') extra = '<div class="sub" style="margin-top:6px">Private: never offered a seat. Only the team sees this.</div>';
       if (swp && swp.swap_for === r.id) extra += '<div class="swapbox"><b>New guest: ' + esc(swp.first_name + ' ' + swp.last_name) + '</b> (' + esc(swp.code) + ')<br>Filled out the new-guest form' + (r.swap_requested_at ? ' on ' + short(r.swap_requested_at) : '') + '. ' +
-        (swp.swap_paid_said_at ? '<b>Says they paid ' + esc(r.first_name) + ' on ' + short(swp.swap_paid_said_at) + '.</b> Check with ' + esc(r.first_name) + ', then click Complete swap.' : 'Hasn’t said they’ve paid ' + esc(r.first_name) + ' yet.') + '</div>';
+        'Waiting for them to pay ' + esc(r.first_name) + ' and tap “I’ve paid.” The swap then happens on its own (or click Complete swap).</div>';
       else if (swp) extra += '<div class="swapbox"><b>Swap in progress</b><br>They say they gave their seat to <b>' + esc(swp.first_name + ' ' + swp.last_name) + '</b> (' + esc(swp.code) + ')' + (r.swap_requested_at ? ' on ' + short(r.swap_requested_at) : '') + '. Check with both, then click Complete swap.</div>';
-      else if (inSwap) extra += '<div class="swapbox"><b>Wants to swap</b>' + (r.swap_started_at ? ' (since ' + short(r.swap_started_at) + ')' : '') + '<br>Send them the seat-swap email (or copy their link). Once they pick who’s taking their seat, the swap happens on its own. Taking someone who isn’t on the waitlist? Send that person the new-guest form link from More.</div>';
+      else if (inSwap) extra += '<div class="swapbox"><b>Wants to swap</b>' + (r.swap_started_at ? ' (since ' + short(r.swap_started_at) + ')' : '') + '<br>Send them the seat-swap email (or copy their link). Once they pick who’s taking their seat, the swap happens on its own. Taking someone who isn’t on the waitlist? Send that person the “Copy link for someone not on the waitlist” link from More.</div>';
       var sw = r.swapped_with ? regBy(r.swapped_with) : null;
       if (sw && isClosed(r)) extra += '<div class="sub" style="margin-top:6px">Seat went to ' + esc(sw.first_name + ' ' + sw.last_name) + ' (' + esc(sw.code) + ')</div>';
       if (sw && r.status==='paid') extra += '<div class="sub">Took ' + esc(sw.first_name + ' ' + sw.last_name) + '’s seat</div>';
       var log = r.email_log || [], last = log[log.length-1];
-      var KL = { hold:'Payment email', waitlist:'Waitlist email', offer:'Seat-offer email', paid:'Confirmation', agenda:'Agenda link', custom:'Custom email', swap_link:'Seat-swap email', swap_confirm:'Swap confirmation' };
+      var KL = { hold:'Payment email', waitlist:'Waitlist email', offer:'Seat-offer email', paid:'Confirmation', agenda:'Agenda link', custom:'Custom email', swap_link:'Seat-swap email', swap_confirm:'Swap confirmation', swap_joined:'New-guest thank-you', swap_goodbye:'Goodbye email' };
       if (last && last.ok) extra += '<div class="sent">' + KL[last.kind] + ' sent ' + short(last.at) + (last.by==='auto' ? ' (automatic)' : '') + '</div>';
       else if (last && !last.ok) extra += '<div class="mailfail">' + KL[last.kind] + ' didn\u2019t send: ' + esc(last.error) + '</div>';
       else if (r.confirmation_sent_at) extra += '<div class="sent">Confirmation marked sent ' + short(r.confirmation_sent_at) + '</div>';
 
       var b = [];
       if (r.status==='pending'){ b.push('<button class="pay" data-act="paid">Mark paid</button>'); b.push('<button data-act="email-pay">Email payment details</button>'); b.push('<button data-act="extend">Extend 24 hrs</button>'); b.push('<button class="danger" data-act="cancel">Cancel</button>'); }
-      if (r.status==='paid' && inSwap){ if (swp) b.push('<button class="pay" data-act="swap">Complete swap</button>'); b.push('<button' + (swp ? '' : ' class="pay"') + ' data-act="email-swap">Send seat-swap email</button>'); b.push('<button data-act="copy-swap">Copy seat-swap link</button>'); b.push('<button data-act="copy-newguest">Copy new-guest form link</button>'); b.push('<button data-act="swap_clear">Stop swap</button>'); }
+      if (r.status==='paid' && inSwap){ if (swp) b.push('<button class="pay" data-act="swap">Complete swap</button>'); b.push('<button' + (swp ? '' : ' class="pay"') + ' data-act="email-swap">Send seat-swap email</button>'); b.push('<button data-act="copy-swap">Copy seat-swap link</button>'); b.push('<button data-act="copy-newguest">Copy link for someone not on the waitlist</button>'); b.push('<button data-act="swap_clear">Stop swap</button>'); }
       if (r.status==='paid'){ if (!inSwap) b.push('<button data-act="swap_start">Wants to swap</button>'); b.push(r.swapped_with ? '<button data-act="email-swapconf">Email swap confirmation</button>' : '<button data-act="email-confirm">Email confirmation</button>'); b.push('<button data-act="email-agenda">Email agenda link</button>'); b.push('<button data-act="unpaid">Undo paid</button>'); b.push('<button class="danger" data-act="cancel">Cancel</button>'); }
-      if (r.status==='waitlist'){ b.push('<button class="pay" data-act="offer">Offer seat</button>'); b.push('<button data-act="email-wait">Email</button>'); b.push('<button data-act="not_invited">Not invited</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
+      if (r.status==='waitlist' && r.swap_for){ b.push('<button data-act="email-wait">Email</button>'); }
+      else if (r.status==='waitlist'){ b.push('<button class="pay" data-act="offer">Offer seat</button>'); b.push('<button data-act="email-wait">Email</button>'); b.push('<button data-act="not_invited">Not invited</button>'); b.push('<button class="danger" data-act="cancel">Remove</button>'); }
       if (isClosed(r) && !r.paid_at){ b.push('<button class="pay" data-act="waitlist">Move back to waitlist</button>'); b.push('<button data-act="offer">Re-open hold</button>'); b.push('<button data-act="not_invited">Not invited</button>'); }
       else if (isClosed(r)){ b.push('<button data-act="offer">Re-open hold</button>'); b.push('<button data-act="paid">Mark paid</button>'); }
       if (r.status==='not_invited') b.push('<button data-act="waitlist">Move back to waitlist</button>');
@@ -1276,6 +1278,8 @@
                ['local_waitlist','Local: waitlist','Sent automatically when a local guest signs up after all spots are taken.'],
                ['swap_link','Seat swap: link to pass on a seat','Sent when the team clicks “Send seat-swap email” for a guest who can’t come. Use {swap_link} for their private seat-swap page.'],
                ['swap_confirm','Seat swap: new guest confirmed','Sent automatically to the agent who takes over a seat, the moment the swap is done. {swapped_with} is the agent who gave them the seat.'],
+               ['swap_joined','Seat swap: new guest thank-you','Sent automatically when someone not on the waitlist fills out the new-guest form. {swapped_with} and {swap_partner_phone} are the guest giving up the seat; {swap_join_link} takes them back to tap “I’ve paid.”'],
+               ['swap_goodbye','Seat swap: goodbye to the guest who left','Sent automatically to the guest who passed on their seat, once the swap is done. {swapped_with} is who took the seat.'],
                ['local_offer','Local: spot opened up','Sent when the team offers a waitlisted local guest a spot. The link lets them accept before the deadline you set when you offer the spot.']];
 
   var mailState = null;
@@ -1336,7 +1340,7 @@
 
   // ---- template editor ----
   var tpl = null, tKind = 'hold', tTimer = null;
-  var CHIPS = [['{first_name}','First name'],['{code}','Their code'],['{amount}','Amount'],['{deadline}','Pay-by deadline'],['{zelle_to}','Zelle address'],['{hotel_code}','Hotel code'],['{payment_link}','Payment page link'],['{agenda_link}','Agenda link'],['{swap_link}','Seat-swap page link'],['{swapped_with}','Swap partner']];
+  var CHIPS = [['{first_name}','First name'],['{code}','Their code'],['{amount}','Amount'],['{deadline}','Pay-by deadline'],['{zelle_to}','Zelle address'],['{hotel_code}','Hotel code'],['{payment_link}','Payment page link'],['{agenda_link}','Agenda link'],['{swap_link}','Seat-swap page link'],['{swapped_with}','Swap partner'],['{swap_partner_phone}','Swap partner’s phone'],['{swap_join_link}','New guest’s swap page']];
   function openTemplates(){
     tpl = JSON.parse(JSON.stringify(data.settings.email_templates || {}));
     $('tHotel').value = data.settings.hotel_code || '';
