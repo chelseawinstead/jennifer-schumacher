@@ -422,6 +422,38 @@
   .sess-list .spk-check small{ color:#8a8378; }
   .sess-list .spk-check.full{ opacity:.55; cursor:not-allowed; }
   .sess-list .spk-check.full .full-note{ color:#a2453a; }
+  .dy-tabs{ display:flex; gap:0; border-bottom:1px solid #e6e1d8; margin:10px 0 4px; flex-wrap:wrap; }
+  .dy-tabs button{ background:none; border:0; border-bottom:3px solid transparent; padding:12px 20px; font:inherit; font-size:16px; color:#55585c; cursor:pointer; }
+  .dy-tabs button[aria-selected="true"]{ color:#002349; border-bottom-color:#b8995a; font-weight:500; }
+  .fl-intro p{ color:#55585c; font-size:15px; line-height:1.55; max-width:860px; }
+  .fl{ display:grid; grid-template-columns:170px repeat(4, minmax(150px, 1fr)); gap:10px 18px; margin-top:14px; overflow-x:auto; }
+  .fl-col{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#8a8378; display:flex; align-items:center; gap:8px; padding-bottom:4px; border-bottom:1px solid #e6e1d8; }
+  .fl-col span{ display:inline-flex; width:22px; height:22px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-size:12px; letter-spacing:0; }
+  .fl-lane{ padding:14px 12px; border-left:4px solid; display:flex; flex-direction:column; justify-content:center; }
+  .fl-lane b{ font-weight:500; font-size:15px; color:#14181d; } .fl-lane small{ color:#8a8378; font-size:13px; margin-top:2px; }
+  .fl-lane.auto{ border-color:#2e7d4f; background:#f1f7f3; } .fl-lane.staff{ border-color:#002349; background:#eef1f6; } .fl-lane.agent{ border-color:#b8995a; background:#faf5ea; }
+  .fl-cell{ position:relative; padding:12px 14px; background:#fff; border:1px solid #e6e1d8; border-top:3px solid; }
+  .fl-cell.auto{ border-top-color:#2e7d4f; } .fl-cell.staff{ border-top-color:#002349; } .fl-cell.agent{ border-top-color:#b8995a; }
+  .fl-cell b{ display:block; font-weight:500; font-size:15px; color:#14181d; } .fl-cell p{ margin:4px 0 0; font-size:14px; line-height:1.45; color:#55585c; }
+  .fl-cell.arrow:after{ content:"→"; position:absolute; right:-16px; top:50%; transform:translateY(-50%); color:#b8995a; font-size:16px; }
+  .fl-key{ margin-top:16px; font-size:13px; color:#55585c; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fl-key span{ display:inline-block; width:14px; height:14px; margin-left:10px; } .fl-key span:first-child{ margin-left:0; }
+  .fl-key .auto{ background:#2e7d4f; } .fl-key .staff{ background:#002349; } .fl-key .agent{ background:#b8995a; }
+  @media (max-width:760px){ .fl{ grid-template-columns:repeat(4, 220px) ; } .fl-corner, .fl-lane{ display:none; } }
+  .dy-day{ border:1px solid #e6e1d8; background:#fff; margin:18px 0; }
+  .dy-day > h3{ margin:0; padding:14px 18px; background:#002349; color:#fff; font-family:"Cormorant Garamond",serif; font-weight:400; font-size:26px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .dy-day > h3 small{ font-family:Jost,sans-serif; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:#d6b77a; }
+  .dy-item{ display:grid; grid-template-columns:26px 120px 1fr; gap:12px; padding:14px 18px; border-top:1px solid #efebe4; align-items:start; }
+  .dy-item:first-of-type{ border-top:0; }
+  .dy-item input{ width:20px; height:20px; margin-top:2px; accent-color:#002349; }
+  .dy-item .t{ font-size:14px; color:#8a6d2f; font-weight:500; padding-top:2px; }
+  .dy-item .w b{ display:block; font-weight:500; color:#14181d; }
+  .dy-item .w p{ margin:4px 0 0; color:#55585c; font-size:15px; line-height:1.5; }
+  .dy-item .w .who{ display:inline-block; margin-top:6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#8a8378; }
+  .dy-item .acts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .dy-item.auto .t:after{ content:"Automatic"; display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#2e7d4f; margin-top:2px; }
+  .dy-item.done .w b, .dy-item.done .w p{ color:#a8a39a; text-decoration:line-through; }
+  @media (max-width:640px){ .dy-item{ grid-template-columns:26px 1fr; } .dy-item .t{ grid-column:2; } .dy-item .w{ grid-column:2; } }
   .spk-check{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:15px; }
   .spk-check input{ width:18px; height:18px; margin-top:2px; accent-color:var(--navy); }
   .lp-sec{ margin:0 0 28px; border:1px solid var(--line); border-left:6px solid var(--c); background:var(--bg); padding:18px 22px 6px; }
@@ -529,6 +561,7 @@
   <nav class="nav" id="nav" hidden aria-label="Team sections">
     <button type="button" data-view="attendees">Attendees</button>
     <button type="button" data-view="todo">To Do</button>
+    <button type="button" data-view="days">Event days</button>
     <button type="button" data-view="agenda">Agenda</button>
     <button type="button" data-view="seating">Seating</button>
     <button type="button" data-view="checkin">Check-in</button>
@@ -757,6 +790,13 @@
     <p class="mail-help" style="margin-top:8px">Photos, screenshots or PDFs, up to 7 MB each.</p>
     <div class="td-dfoot"><span class="mail-help" id="tdMeta" style="margin:0"></span><button type="button" class="td-del" id="tdDelete">Delete this to do</button></div>
   </aside>
+</div>
+<div class="mail-wrap page" id="daysBox" hidden>
+  <div class="mail">
+    <div class="mail-head"><h2>Event days</h2></div>
+    <p class="mail-help">What to do before the event and on each day, in order. Tick items off as you go (ticks are saved on this device). Times are Arizona time.</p>
+    <div id="daysBody"><p class="mail-help">Loading…</p></div>
+  </div>
 </div>
 <div class="mail-wrap page" id="ciBox" hidden>
   <div class="mail">
@@ -2112,7 +2152,7 @@
   });
 
   // ---- top navigation: each section fills the page ----
-  var view = '', VIEWS = { attendees:'app', agenda:'agBox', seating:'seatBox', checkin:'ciBox', pages:'pagesBox', templates:'tplBox', todo:'todoBox', chat:'chatBox', host:'agBox', venue:'agBox', settings:'agBox' };
+  var view = '', VIEWS = { attendees:'app', agenda:'agBox', seating:'seatBox', checkin:'ciBox', pages:'pagesBox', templates:'tplBox', todo:'todoBox', days:'daysBox', chat:'chatBox', host:'agBox', venue:'agBox', settings:'agBox' };
   var AGV = { agenda:'schedule', host:'host', venue:'venue', settings:'settings' };
   function viewFromHash(){ var h = location.hash.replace('#',''); return VIEWS[h] ? h : 'attendees'; }
   function unsaved(){
@@ -2141,6 +2181,7 @@
     if (v === 'chat') loadChat();
     if (v === 'pages') renderPages();
     if (v === 'checkin') ciTeamLoad();
+    if (v === 'days') daysLoad();
     if (v === 'todo') tdLoad();
     if (v !== 'todo') tdCloseDrawer();
   }
@@ -2492,6 +2533,104 @@
   $('tdDelete').addEventListener('click', function(){ var t = tdFind(td.open); if (!t || !confirm('Delete “' + t.title + '”? Its notes, links and files go too.')) return;
     api('team-todo', { op:'delete', id:t.id }).then(function(d){ if (!d.ok) return toast('Didn’t delete. Try again.'); td.list = td.list.filter(function(x){ return x.id !== t.id; }); td.timers = {}; $('tdWrap').hidden = true; document.body.style.overflow = ''; td.open = null; tdRender(); toast('Deleted'); }); });
 
+  // ---- Event days: day-by-day what to do (ticks saved on this device) ----
+  function daysLoad(){
+    var g = s_guide(), ci = null;
+    function draw(){
+      var cf = ci && ci.sessions.filter(function(x){ return x.session === 'friday'; })[0], cp = ci && ci.sessions.filter(function(x){ return x.session === 'party'; })[0];
+      var volF = SITE + '/vision-board/checkin/friday', volP = SITE + '/vision-board/checkin/party', pin = ci ? (ci.pin || '----') : '…';
+      var tm = function(x, d){ if (!x || !x.auto_at) return d; var m = /T(\d\d):(\d\d)/.exec(x.auto_at); var h = +m[1], ap = h >= 12 ? 'pm' : 'am'; return (h % 12 || 12) + ':' + m[2] + ap; };
+      var modeNote = function(x){ return x && x.mode !== 'auto' ? ' <b style="color:#a2453a">Right now it’s set to “' + ({ off:'Off', test:'Test', on:'On now' }[x.mode] || x.mode) + '”. Switch it back to Auto on the Check-in tab.</b>' : ''; };
+      var sess = {}; (g.days || []).forEach(function(d, i){ sess[i] = (d.items || []); });
+      var agendaItems = function(i){ return (sess[i] || []).map(function(it){ return { t:it.time || '', b:it.title || 'Untitled', p:(it.location ? it.location + '. ' : '') + (function(){ var n = (it.speakers || []).map(function(x){ return spkClean(x.name); }).filter(function(x){ return x.split(/\s+/).length > 1; }); return n.length ? 'With ' + n.join(', ') + '.' : ''; })(), agenda:true }; }); };
+      var SAT_PARTY = [
+          { id:'p-setup', t:'Before ' + tm(cp, '1:40pm'), b:'Set up the party check-in table', p:'Party flyer on the table, gift bags ready, and the volunteers’ page switched to “Vision Board Party”. Local guests check in here too.', who:'Volunteers' },
+          { id:'p-on', t:tm(cp, '1:40pm'), auto:true, b:'Party check-in turns on in guests’ apps', p:'Nothing to click. Paid agents and confirmed locals see “Check in for Vision Board Party”.' + modeNote(cp) },
+          { id:'p-run', t:'As guests arrive', b:'Scan, then hand out gift bags', p:'Same as Friday: guests scan the Party flyer, their name pops up, hand the gift bag and tap “Hand gift bag ✓”. Check anyone in by name if needed.', who:'Volunteers' }
+      ];
+      var D = [
+        { k:'before', tab:'Before', h:'This week', sub:'Before the event', items:[
+          { id:'flyers', b:'Print the two check-in flyers', p:'One for Friday arrival, one for the Vision Board Party. Print 2 of each so there’s a spare. Don’t click “Make a new code” on the Check-in tab after printing, or the printed codes stop working.', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-cisign="friday">Print Friday flyer</button><button type="button" class="ghost" data-cisign="party">Print Party flyer</button>' },
+          { id:'test', b:'Test check-in once with a phone', p:'On the Check-in tab, set Friday to Test. Open Chelsea’s test app on a phone, tap Check in, scan the printed Friday flyer, and make sure the name pops up on the volunteers’ page. Then click “Clear test check-ins” and set Friday back to Auto.', who:'Chelsea' },
+          { id:'vol', b:'Send the volunteers their link and PIN', p:'Whoever works the check-in table needs the volunteers’ page on a phone or tablet. Friday: ' + volF.replace('https://www.', '') + ' · Party: ' + volP.replace('https://www.', '') + ' · PIN: <strong>' + esc(pin) + '</strong>', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-copy="' + volF + '">Copy Friday link</button><button type="button" class="ghost" data-copy="' + volP + '">Copy Party link</button>' },
+          { id:'links', b:'Make sure every guest has their app link', p:'On Attendees, any paid guest without “agenda link sent” needs one: click Email agenda link on their row. Guests check in from their app, so this matters.', who:'Jennifer’s team' },
+          { id:'seat', b:'Finish seating and print the seating chart', p:'On Seating, check each session shows everyone seated and click Save seating. Then Print seating chart for the room.', who:'Jennifer’s team' },
+          { id:'bags', b:'Get name tags and gift bags ready', p:'Name tags sorted A to Z by first name for Friday. Gift bags for agents and locals for Saturday (' + (cp ? cp.total : '—') + ' people).', who:'Jennifer’s team' }
+        ]},
+        { k:'friday', tab:'Friday', h:'Friday, January 8', sub:'Arrival + sessions', items:[
+          { id:'f-setup', t:'Before ' + tm(cf, '3:20pm'), b:'Set up the check-in table', p:'Friday flyer standing up on the table, name tags A to Z, and a phone or tablet open to the Friday volunteers’ page (PIN ' + esc(pin) + ').', who:'Volunteers' },
+          { id:'f-on', t:tm(cf, '3:20pm'), auto:true, b:'Check in button turns on in guests’ apps', p:'Nothing to click. Every paid guest sees “Check in for Friday arrival” at the top of their app.' + modeNote(cf) },
+          { id:'f-run', t:'As guests arrive', b:'Scan, then hand out name tags', p:'Guests tap Check in and scan the flyer. Their name jumps to the top of the volunteers’ page: hand them their name tag and tap “Hand name tag ✓”. No phone or app trouble? Search their name and tap “Check in & name tag”. “Resend app link” emails them their link on the spot.', who:'Volunteers' }
+        ].concat(agendaItems(0)) },
+        { k:'saturday', tab:'Saturday', h:'Saturday, January 9', sub:'Sessions + Vision Board Party', items:(function(){ var a = agendaItems(1), i = a.findIndex(function(x){ return /vision board party/i.test(x.b); }); if (i < 0) i = a.length; return a.slice(0, i).concat(SAT_PARTY, a.slice(i)); })() }
+      ];
+      var done = {}; try { done = JSON.parse(localStorage.getItem('vbDays') || '{}'); } catch(e){}
+      var tabs = D.map(function(d){ return [d.k, d.tab]; }).concat([['flow', 'How check-in works']]);
+      var cur = daysTab || (function(){ var t = new Date(new Date().getTime() - 7 * 3600000).toISOString().slice(0, 10); return t === '2027-01-08' ? 'friday' : t === '2027-01-09' ? 'saturday' : 'before'; })();
+      var head = '<div class="dy-tabs" role="tablist">' + tabs.map(function(t){ return '<button type="button" role="tab" data-dytab="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>';
+      if (cur === 'flow'){ $('daysBody').innerHTML = head + daysFlow(tm(cf, '3:20pm'), tm(cp, '1:40pm')); return; }
+      $('daysBody').innerHTML = head + D.filter(function(d){ return d.k === cur; }).map(function(d, di){
+        return '<section class="dy-day"><h3>' + esc(d.h) + '<small>' + esc(d.sub) + '</small></h3>' + d.items.map(function(it, ii){
+          var id = it.id || ('a' + di + '-' + ii + '-' + it.b), on = !!done[id];
+          return '<div class="dy-item' + (it.auto ? ' auto' : '') + (on ? ' done' : '') + '"><input type="checkbox" data-dy="' + esc(id) + '"' + (on ? ' checked' : '') + ' aria-label="Done"><div class="t">' + esc(it.t || '') + '</div><div class="w"><b>' + esc(it.b) + '</b>' + (it.p ? '<p>' + (it.agenda ? esc(it.p) : it.p) + '</p>' : '') + (it.who ? '<span class="who">' + esc(it.who) + '</span>' : '') + (it.acts ? '<div class="acts">' + it.acts + '</div>' : '') + '</div></div>';
+        }).join('') + '</section>';
+      }).join('');
+    }
+    draw();
+    api('team-checkin').then(function(d){ if (d && d.ok){ ci = d; ciT = d; draw(); } });
+  }
+  var daysTab = '';
+  function daysFlow(tf, tp){
+    var lanes = [
+      ['auto', 'Behind the scenes', 'Happens on its own'],
+      ['staff', 'Jennifer’s team', 'Volunteers at the table'],
+      ['agent', 'Agents & guests', 'On their phone']
+    ];
+    var cols = ['Before the event', 'Check-in opens', 'At the table', 'After check-in'];
+    var cells = {
+      auto: [
+        ['Seating is saved', 'Once you click Save seating, each guest’s table shows in their app under every session.'],
+        ['Check in button turns on', 'Friday at ' + tf + ', Saturday at ' + tp + ' (Arizona time). Nobody clicks anything.'],
+        ['Scan is checked instantly', 'The app confirms the code and puts the guest’s name at the top of the volunteers’ page.'],
+        ['Numbers update live', 'The Check-in tab counts who’s checked in and who has their name tag or gift bag.']
+      ],
+      staff: [
+        ['Get the table ready', 'Print both flyers, finish seating, and send volunteers the link and PIN.'],
+        ['Open the volunteers’ page', 'Flyer on the table. Phone or tablet open to that day’s page with the PIN.'],
+        ['Hand it over, tap ✓', 'Hand the name tag (Friday) or gift bag (Saturday), then tap “Hand ✓”. No phone? Search the name and check them in.'],
+        ['Help anyone stuck', '“Resend app link” emails a guest their app on the spot.']
+      ],
+      agent: [
+        ['Open their app link', 'From their email. Saving it to the home screen makes it one tap at the event.'],
+        ['See “Check in” at the top', 'The button appears in their app when check-in opens.'],
+        ['Tap Check in, scan the flyer', 'They see “You’re checked in” and walk up for their name tag or gift bag.'],
+        ['Find their seat', 'Open Schedule: a gold “Your seat · Table 4” tag shows on each session. Tap it to see who’s at their table.']
+      ]
+    };
+    var html = '<div class="fl-intro"><p>Two check-ins: <b>Friday arrival</b> (name tags) and the <b>Vision Board Party</b> (gift bags for agents and locals). Read each row left to right to see what each group does, and down a column to see what happens at the same moment.</p></div>';
+    html += '<div class="fl"><div class="fl-corner"></div>' + cols.map(function(c, i){ return '<div class="fl-col"><span>' + (i + 1) + '</span>' + esc(c) + '</div>'; }).join('');
+    lanes.forEach(function(l){
+      html += '<div class="fl-lane ' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + esc(l[2]) + '</small></div>' + cells[l[0]].map(function(c, i){
+        return '<div class="fl-cell ' + l[0] + (i < 3 ? ' arrow' : '') + '"><b>' + esc(c[0]) + '</b><p>' + esc(c[1]) + '</p></div>';
+      }).join('');
+    });
+    html += '</div><div class="fl-key"><span class="auto"></span>Automatic <span class="staff"></span>Your team <span class="agent"></span>Guests</div>';
+    return html;
+  }
+  $('daysBody').addEventListener('click', function(e){ var t = e.target.closest('[data-dytab]'); if (!t) return; daysTab = t.dataset.dytab; daysLoad(); });
+  $('daysBody').addEventListener('change', function(e){
+    var c = e.target.closest('[data-dy]'); if (!c) return;
+    var done = {}; try { done = JSON.parse(localStorage.getItem('vbDays') || '{}'); } catch(x){}
+    if (c.checked) done[c.dataset.dy] = 1; else delete done[c.dataset.dy];
+    try { localStorage.setItem('vbDays', JSON.stringify(done)); } catch(x){}
+    c.closest('.dy-item').classList.toggle('done', c.checked);
+  });
+  $('daysBody').addEventListener('click', function(e){
+    var cp = e.target.closest('[data-copy]'); if (cp){ (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.copy) : Promise.reject()).then(function(){ toast('Link copied'); }, function(){ prompt('Copy this link:', cp.dataset.copy); }); return; }
+    var b = e.target.closest('[data-cisign]'); if (!b || !ciT) return;
+    var s = ciT.sessions.filter(function(x){ return x.session === b.dataset.cisign; })[0]; if (s) ciSign(s);
+  });
+
   // ---- Check-in controls (switches, QR signs, volunteers' PIN) ----
   var ciT = null;
   function ciTeamLoad(){ return api('team-checkin').then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); } else $('ciTeam').innerHTML = '<p class="mail-help">Couldn’t load check-in. Refresh and try again.</p>'; }); }
@@ -2527,17 +2666,28 @@
     return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + (+m[3]) + ' at ' + h + ':' + m[5] + ap + ' Arizona time';
   }
   function ciSave(body, msg){ return api('team-checkin-save', body).then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); if (msg) toast(msg); } else toast(d.error === 'pin' ? 'PIN must be 4 to 8 digits' : 'Didn’t save. Try again.'); return d; }); }
+  // QR codes are drawn here (library loaded once), then written into the flyer window as plain SVG
+  var qrLib = null;
+  function qrSvg(text){
+    if (!qrLib) qrLib = new Promise(function(ok, no){ if (window.qrcode) return ok(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = ok; sc.onerror = function(){ qrLib = null; no(); }; document.head.appendChild(sc); });
+    return qrLib.then(function(){ var q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:0, scalable:true }); });
+  }
   function ciSign(s){
     var w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the sign');
-    var url = ciUrl(s);
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Check in here · ' + esc(s.label) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">' +
-      '<style>@page{ size:letter; margin:0.5in; } body{ margin:0; font-family:Jost,sans-serif; color:#14181d; text-align:center; } .s{ border:3px solid #002349; padding:44px 36px; min-height:9.3in; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }' +
-      '.k{ letter-spacing:.3em; font-size:14px; color:#002349; } h1{ font-family:"Cormorant Garamond",serif; font-weight:400; font-size:64px; margin:0; line-height:1; } h1 em{ color:#b8995a; } .l{ font-size:22px; color:#55585c; } #qr svg{ width:4.2in; height:4.2in; display:block; } ol{ text-align:left; font-size:19px; line-height:1.6; margin:4px auto 0; max-width:5.6in; } .f{ font-size:14px; color:#9a968d; margin-top:10px; } .p{ margin-top:16px; } @media print{ .p{ display:none; } }</style></head><body>' +
-      '<div class="s"><div class="k">JENNIFER SCHUMACHER · VISION BOARD CREW 2027</div><h1>Check in <em>here</em></h1><div class="l">' + esc(s.label) + '</div><div id="qr"></div>' +
-      '<ol><li>Open your Vision Board app (the link from your email).</li><li>Tap <b>Check in</b> at the top, then scan this code.</li><li>Grab your ' + CI_THING[s.session] + '!</li></ol><div class="f">You can also scan with your phone’s camera. No phone? Our team will check you in by name.</div>' +
-      '<button class="p" onclick="window.print()" style="font:inherit;font-size:16px;padding:12px 22px;background:#002349;color:#fff;border:0;cursor:pointer">Print this sign</button></div>' +
-      '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script><script>var q=qrcode(0,"M");q.addData(' + JSON.stringify(url) + ');q.make();document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});<\/script></body></html>');
+    w.document.write('<p style="font-family:sans-serif;padding:40px">Making the flyer…</p>');
+    qrSvg(ciUrl(s)).then(function(svg){ ciSignWrite(w, s, svg); }, function(){ w.document.body.innerHTML = '<p style="font-family:sans-serif;padding:40px">Couldn’t make the QR code. Check your internet and try again.</p>'; });
+  }
+  function ciSignWrite(w, s, svg){
+    var F = s.session === 'friday';
+    var day = F ? 'Friday, January 8' : 'Saturday, January 9', lab = F ? 'Arrival check-in' : 'Vision Board Party', head = F ? 'Welcome to the <em>Crew</em>' : 'Let\u2019s make it <em>magic</em>', thing = CI_THING[s.session];
+    w.document.open(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Check in · ' + esc(s.label) + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">' +
+      '<style>@page{ size:letter; margin:0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ font-family:Jost,sans-serif; color:#14181d; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet{ width:8.5in; height:11in; display:flex; flex-direction:column; background:#fbf9f5; position:relative; } .top{ background:#002349; color:#fff; text-align:center; padding:.55in .6in .5in; position:relative; } .top:after{ content:""; position:absolute; left:.35in; right:.35in; top:.25in; bottom:.25in; border:1px solid rgba(184,153,90,.55); pointer-events:none; } .mark{ font-family:"Cormorant Garamond",serif; font-size:22px; letter-spacing:.32em; color:#fff; } .mark span{ color:#b8995a; letter-spacing:.3em; } .kick{ margin-top:14px; font-size:12px; letter-spacing:.34em; color:#b8995a; } h1{ font-family:"Cormorant Garamond",serif; font-weight:400; font-size:64px; line-height:1.02; margin:14px 0 10px; } h1 em{ color:#d6b77a; font-style:italic; } .when{ font-size:17px; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.85); } .mid{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:.3in .6in .1in; } .cta{ font-family:"Cormorant Garamond",serif; font-size:46px; color:#002349; line-height:1; } .cta em{ color:#b8995a; font-style:italic; } .qrwrap{ margin:20px 0 14px; padding:14px; border:2px solid #b8995a; background:#fff; } .qr{ width:3.7in; height:3.7in; padding:.18in; background:#fff; } .qr svg{ width:100%; height:100%; display:block; } .qr svg path{ fill:#002349; } .sub{ font-size:17px; color:#55585c; letter-spacing:.02em; } .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; padding:.2in .6in .15in; } .st{ text-align:center; } .st b{ display:inline-flex; width:38px; height:38px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-family:Jost,sans-serif; font-size:18px; font-weight:500; } .st p{ margin:8px 0 0; font-size:15px; line-height:1.4; color:#33373c; } .st strong{ font-weight:500; color:#002349; } .foot{ text-align:center; font-size:13px; color:#8a8378; padding:.12in .6in .4in; border-top:1px solid #e6e1d8; margin:0 .6in; }  .p{ position:fixed; right:20px; top:20px; font:inherit; font-size:16px; padding:12px 22px; background:#b8995a; color:#fff; border:0; cursor:pointer; } @media print{ .p{ display:none; } }</style></head><body>' +
+      '<button class="p" onclick="window.print()">Print this flyer</button><div class="sheet"><div class="top"><div class="mark">VBC <span>2027</span></div><div class="kick">JENNIFER SCHUMACHER · VISION BOARD CREW</div><h1>' + head + '</h1><div class="when">' + day + ' &nbsp;·&nbsp; ' + lab + '</div></div>' +
+      '<div class="mid"><div class="cta">Check in <em>here</em></div><div class="qrwrap"><div class="qr" id="qr">' + svg + '</div></div><div class="sub">Check in here to grab your ' + thing + '</div></div>' +
+      '<div class="steps"><div class="st"><b>1</b><p>Open your <strong>Vision Board app</strong><br>(the link from your email)</p></div><div class="st"><b>2</b><p>Tap <strong>Check in</strong> at the top,<br>then scan this code</p></div><div class="st"><b>3</b><p>Grab your<br><strong>' + thing + '</strong>!</p></div></div>' +
+      '<div class="foot">You can also scan with your phone’s camera. &nbsp;No phone? Our team will check you in by name.</div></div>' +
+      '</body></html>');
     w.document.close();
   }
   $('ciTeam').addEventListener('change', function(e){
