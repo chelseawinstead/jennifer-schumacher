@@ -285,7 +285,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   }
   function render(){
     if (!d || !d.ok){ show('<h1>We couldn’t find this link.</h1><p class="lede" style="text-align:center">Use the link Jennifer sent you, or reach out to her directly.</p>' + contact); return; }
-    if (d.closed){ show(d.done_first ? '<h1>You’re in, ' + esc(d.done_first) + '! 🎉</h1><div class="vbs-done"><b>Thank you for taking care of payment.</b> The seat is officially yours. We just emailed your confirmation with your personal event app link. We can’t wait to see you in January!</div>' + contact
+    if (d.closed){ show(d.done_first ? '<h1>You’re in, ' + esc(d.done_first) + '! 🎉</h1><div class="vbs-done"><b>Thank you for coordinating that with ' + esc(d.old_first) + '!</b> The seat is officially yours! We just emailed your confirmation with your personal event app link. We can’t wait to see you in January!</div>' + contact
       : '<h1>This link isn’t active anymore.</h1><p class="lede" style="text-align:center">If you’re taking someone’s seat, reach out to Jennifer.</p>' + contact); return; }
     show(d.joined ? next() : form());
     var f = document.getElementById('joinForm'); if (f) f.addEventListener('submit', submit);

@@ -413,6 +413,8 @@
   .mail-wrap.page{ position:static; inset:auto; background:none; display:block; padding:0; z-index:auto; }
   .mail-wrap.page[hidden]{ display:none; }
   .mail-wrap.page > .mail{ max-width:none; width:auto; max-height:none; overflow:visible; padding:32px 40px 80px; }
+  #agBox > .mail{ max-width:1080px; }
+  #agBox .ag-item input, #agBox .ag-item select, #agBox .ag-item textarea{ font-size:14px; }
   .mail-wrap.page .mail-head .ghost[id$="Close"]{ display:none; }
   .mail-wrap.page .ag-foot, .mail-wrap.page .st-foot{ bottom:0; }
   .mail-wrap.page .st-side{ top:120px; }
@@ -467,10 +469,16 @@
   .fly-prev{ width:100%; aspect-ratio:8.5/11; overflow:hidden; position:relative; box-shadow:0 8px 22px rgba(0,0,0,.14); background:#fbf9f5; }
   .fly-prev iframe{ position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; pointer-events:none; }
   .fly-prev .ld{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#8a8378; font-size:14px; }
-  .su-sec{ border:1px solid #e6e1d8; background:#fff; margin:18px 0; }
-  .su-sec > h3{ margin:0; padding:14px 18px; background:#002349; color:#fff; font-family:"Cormorant Garamond",serif; font-weight:400; font-size:24px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  #setupBody{ max-width:860px; }
+  .su-sec{ border:1px solid #e6e1d8; background:#fff; margin:14px 0; }
+  .su-grid .fld{ font-size:12px; margin-bottom:10px; }
+  .su-grid .fld input, .su-grid .fld textarea{ font-size:14px; padding:7px 10px; margin-top:4px; }
+  .su-grid .fld small{ font-size:11px; }
+  .su-tabs{ margin:16px 0 4px; border-bottom:1px solid #e6e1d8; padding-bottom:10px; }
+  .su-sec[hidden], .su-dup[hidden]{ display:none; }
+  .su-sec > h3{ margin:0; padding:10px 16px; background:#002349; color:#fff; font-family:"Cormorant Garamond",serif; font-weight:400; font-size:20px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .su-sec > h3 small{ font-family:Jost,sans-serif; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#d6b77a; }
-  .su-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 18px; padding:16px 18px 6px; }
+  .su-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 16px; padding:14px 16px 4px; }
   .su-grid .wide{ grid-column:span 2; } .su-grid .full{ grid-column:1/-1; }
   .su-grid .fld small{ display:block; margin-top:4px; font-size:12px; color:#9a968d; line-height:1.4; }
   .su-tog{ display:flex; align-items:center; gap:10px; font-size:15px; color:#14181d; margin:4px 0 14px; cursor:pointer; }
@@ -2670,7 +2678,8 @@
 
   // ---- Event days: day-by-day what to do (ticks saved on this device) ----
   // ---- Setup: each year's event basics ----
-  var su = { d:null, dirty:false };
+  var su = { d:null, dirty:false, tab:0 };
+  var SU_TABS = ['The event','Location','Agents','Local guests','Guest app & contact','Next year'];
   function suLoad(){
     $('setupBody').innerHTML = '<p class="mail-help">Loading…</p>';
     api('team-setup').then(function(r){ if (!r || !r.ok){ $('setupBody').innerHTML = '<p class="msg-err">Couldn’t load setup. Refresh and try again.</p>'; return; } su.d = r; su.dirty = false; suDraw(); });
@@ -2682,17 +2691,18 @@
     function t(id, label, on, help){ return '<label class="su-tog"><input type="checkbox" id="su-' + id + '"' + (on ? ' checked' : '') + '><span>' + label + LIVE + (help ? '<br><small style="color:#9a968d">' + help + '</small>' : '') + '</span></label>'; }
     var closes = d.agenda_closes_at ? new Date(new Date(d.agenda_closes_at).getTime() - 7*36e5).toISOString().slice(0,10) : '';
     $('setupBody').innerHTML =
-      '<section class="su-sec"><h3>The event <small>' + esc(d.event_year) + '</small></h3><div class="su-grid">' +
+      '<div class="tabs su-tabs" id="suTabs">' + SU_TABS.map(function(x, i){ return '<button type="button" data-sut-go="' + i + '" aria-pressed="' + (i === su.tab) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+      '<section class="su-sec" data-sut="0"><h3>The event <small>' + esc(d.event_year) + '</small></h3><div class="su-grid">' +
         f('event_name', 'Event name', u.event_name, { cls:'wide' }) + f('year', 'Year', d.event_year, { help:'Changes when you make next year’s copy.' }) +
         f('start_date', 'First day', u.start_date, { type:'date' }) + f('end_date', 'Last day', u.end_date, { type:'date' }) + '<span></span>' +
         f('friday_time', 'First day: arrival / check-in time', u.friday_time) + f('saturday_time', 'Second day: speaker sessions', u.saturday_time) + f('party_time', 'Vision Board Party time', u.party_time) +
       '</div></section>' +
-      '<section class="su-sec"><h3>Location</h3><div class="su-grid">' +
+      '<section class="su-sec" data-sut="1"><h3>Location</h3><div class="su-grid">' +
         f('v_name', 'Venue name', v.name, { cls:'wide', live:true, help:'Shown in the guest app.' }) + f('v_phone', 'Venue phone', v.phone, { live:true }) +
         f('v_address', 'Address', v.address, { cls:'full', live:true }) +
         f('v_booking_label', 'Room booking button text', v.booking_label, { live:true }) + f('v_booking_url', 'Room booking link', v.booking_url, { cls:'wide', live:true }) +
       '</div></section>' +
-      '<section class="su-sec"><h3>Agents (paid seats) <small>' + d.taken + ' seats in use now</small></h3><div class="su-grid">' +
+      '<section class="su-sec" data-sut="2"><h3>Agents (paid seats) <small>' + d.taken + ' seats in use now</small></h3><div class="su-grid">' +
         f('capacity', 'Seats on the public page', d.capacity, { type:'number', min:1, live:true, help:'The public counter. Sign-ups past this go to the waitlist.' }) +
         f('team_capacity', 'Team seat limit', d.team_capacity, { type:'number', min:1, live:true, help:'The most seats you can fill, offering extra from the waitlist.' }) +
         f('price', 'Price per seat ($)', d.price, { type:'number', min:0, live:true, help:'Applies to new sign-ups.' }) +
@@ -2701,22 +2711,28 @@
         f('zelle_to', 'Zelle payments go to', d.zelle_to, { live:true }) +
         '<div class="full">' + t('registration_open', 'Registration is open', d.registration_open, 'Turn off to close the public sign-up page.') + '</div>' +
       '</div></section>' +
-      '<section class="su-sec"><h3>Local guests (free, party only) <small>' + d.local_taken + ' spots in use now</small></h3><div class="su-grid">' +
+      '<section class="su-sec" data-sut="3"><h3>Local guests (free, party only) <small>' + d.local_taken + ' spots in use now</small></h3><div class="su-grid">' +
         f('local_capacity', 'Spots on the local sign-up page', d.local_capacity, { type:'number', min:0, live:true }) +
         f('local_team_capacity', 'Team limit for locals', d.local_team_capacity, { type:'number', min:0, live:true }) + '<span></span>' +
         '<div class="full">' + t('local_open', 'Local sign-up is open', d.local_open) + '</div>' +
       '</div></section>' +
-      '<section class="su-sec"><h3>Guest app &amp; contact</h3><div class="su-grid">' +
+      '<section class="su-sec" data-sut="4"><h3>Guest app &amp; contact</h3><div class="su-grid">' +
         f('closes', 'Guest app stops working after', closes, { type:'date', live:true, help:'Guests can use their app through the end of this day (Arizona time).' }) +
         f('contact_phone', 'Jennifer’s contact phone', u.contact_phone) + f('contact_email', 'Jennifer’s contact email', u.contact_email) +
         '<label class="fld full">Notes for next year<textarea id="su-notes" rows="3" placeholder="Anything to remember when setting up next year">' + esc(u.notes || '') + '</textarea></label>' +
       '</div></section>' +
-      '<div class="su-dup"><b>Make next year’s event</b><br>After this year’s event, this button will copy everything here into a new ' + (Number(d.event_year) + 1) + ' version, with the dates moved ahead a year and an empty guest list. ' + esc(d.event_year) + ' stays saved as it is.<br><button type="button" class="ghost" disabled>Duplicate for ' + (Number(d.event_year) + 1) + ' (coming after the event)</button></div>' +
+      '<div class="su-dup" data-sut="5"><b>Make next year’s event</b><br>After this year’s event, this button will copy everything here into a new ' + (Number(d.event_year) + 1) + ' version, with the dates moved ahead a year and an empty guest list. ' + esc(d.event_year) + ' stays saved as it is.<br><button type="button" class="ghost" disabled>Duplicate for ' + (Number(d.event_year) + 1) + ' (coming after the event)</button></div>' +
       '<div class="su-bar"><button type="button" class="solid" id="suSave">Save setup</button><span class="mail-help" id="suStatus" style="margin:0"></span></div>';
     $('su-year').disabled = true;
+    suShow();
+  }
+  function suShow(){
+    Array.prototype.forEach.call($('setupBody').querySelectorAll('[data-sut]'), function(el){ el.hidden = Number(el.getAttribute('data-sut')) !== su.tab; });
+    Array.prototype.forEach.call($('setupBody').querySelectorAll('[data-sut-go]'), function(b){ b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-sut-go')) === su.tab)); });
   }
   $('setupBody').addEventListener('input', function(){ su.dirty = true; $('suStatus').textContent = 'Unsaved changes'; });
   $('setupBody').addEventListener('click', function(e){
+    var go = e.target.closest('[data-sut-go]'); if (go){ su.tab = Number(go.getAttribute('data-sut-go')); suShow(); return; }
     if (!e.target.closest('#suSave')) return;
     var g = function(id){ var el = $('su-' + id); return el ? el.value.trim() : ''; }, n = function(id){ return Number(g(id)); }, c = function(id){ return $('su-' + id).checked; };
     var cl = g('closes');
