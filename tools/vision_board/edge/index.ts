@@ -26,7 +26,7 @@ function corsFor(origin: string | null) {
 const clean = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = ["hold", "waitlist", "offer", "paid", "agenda", "local_confirm", "local_waitlist", "local_offer"] as const;
+const KINDS = ["hold", "waitlist", "offer", "paid", "agenda", "local_confirm", "local_waitlist", "local_offer", "swap_link", "swap_confirm"] as const;
 type Kind = typeof KINDS[number];
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -37,7 +37,7 @@ function azTime(iso: string | null) {
 
 // ---------- email rendering ----------
 type Tpl = { subject: string; heading: string; body: string };
-type Guest = { id: string; first_name: string; last_name: string; email: string; code: string; amount: number; hold_expires_at: string | null };
+type Guest = { id: string; first_name: string; last_name: string; email: string; code: string; amount: number; hold_expires_at: string | null; swapped_with_name?: string | null };
 type Settings = { zelle_to: string | null; hotel_code: string | null; email_templates: Record<string, Tpl>; mailer_url: string | null; mailer_token: string | null; guide_passcode?: string | null };
 
 function fill(s: string, g: Guest, st: Settings) {
@@ -48,6 +48,8 @@ function fill(s: string, g: Guest, st: Settings) {
     hotel_code: st.hotel_code || "[hotel discount code]",
     payment_link: `${SITE}/vision-board/pay?r=${g.id}`,
     agenda_link: `${SITE}/vision-board/2027-agenda?r=${g.id}`,
+    swap_link: `${SITE}/vision-board/swap?r=${g.id}`,
+    swapped_with: g.swapped_with_name || "the agent you swapped with",
   };
   return String(s || "").replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
@@ -115,8 +117,8 @@ async function loadSettings(): Promise<Settings> {
 }
 async function loadGuest(where: { id?: string; code?: string }): Promise<(Guest & { status: string }) | null> {
   const rows = where.id
-    ? await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track from vision_board.registrations where id = ${where.id}`
-    : await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track from vision_board.registrations where code = ${where.code!}`;
+    ? await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name from vision_board.registrations where id = ${where.id}`
+    : await sql`select id, first_name, last_name, email, code, amount, hold_expires_at, status, track, (select x.first_name || ' ' || x.last_name from vision_board.registrations x where x.id = registrations.swapped_with) as swapped_with_name from vision_board.registrations where code = ${where.code!}`;
   if (!rows.length) return null;
   const r = rows[0];
   return { ...r, hold_expires_at: r.hold_expires_at ? new Date(r.hold_expires_at).toISOString() : null } as Guest & { status: string };
@@ -137,9 +139,9 @@ async function sendViaGmail(st: Settings, to: string, m: { subject: string; html
 async function logEmail(id: string, kind: string, by: string, result: { ok: boolean; error?: string }) {
   const entry = { kind, by, at: new Date().toISOString(), ok: !!result.ok, error: result.ok ? undefined : String(result.error || "").slice(0, 200) };
   await sql`update vision_board.registrations set email_log = email_log || ${sql.json([entry])}::jsonb
-    ${kind === "paid" && result.ok ? sql`, confirmation_sent_at = now()` : sql``}
+    ${(kind === "paid" || kind === "swap_confirm") && result.ok ? sql`, confirmation_sent_at = now()` : sql``}
     ${(kind === "hold" || kind === "waitlist") && by === "auto" && result.ok ? sql`, welcome_email_sent_at = now()` : sql``}
-    ${(kind === "agenda" || kind === "local_confirm") && result.ok ? sql`, agenda_link_sent_at = now()` : sql``}
+    ${(kind === "agenda" || kind === "local_confirm" || kind === "swap_confirm") && result.ok ? sql`, agenda_link_sent_at = now()` : sql``}
     ${(kind === "local_confirm" || kind === "local_waitlist") && by === "auto" && result.ok ? sql`, welcome_email_sent_at = now()` : sql``}
     where id = ${id}`;
 }
@@ -215,8 +217,8 @@ Deno.serve(async (req) => {
       const id = clean(b.r, 40);
       if (!UUID.test(id)) return json({ ok: false }, 404);
       const [row] = await sql`select vision_board.seat_swap_pick(${id}::uuid, ${clean(b.pid, 60)}) as d`;
-      // the swap is done: send the new guest their confirmation email from Jennifer's Gmail
-      if (row.d.ok && row.d.done && row.d.new_id) EdgeRuntime.waitUntil(sendKind(String(row.d.new_id), "paid", "swap"));
+      // the swap is done: send the new guest their swap confirmation (pay the other agent, plus their app link) from Jennifer's Gmail
+      if (row.d.ok && row.d.done && row.d.new_id) EdgeRuntime.waitUntil(sendKind(String(row.d.new_id), "swap_confirm", "swap"));
       return json(row.d, row.d.ok ? 200 : 409);
     }
 
