@@ -303,6 +303,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   .vb-result{ border:1px solid var(--ink); padding:48px; }
   .vb-result h3{ font-size:40px; line-height:1.1; margin-bottom:16px; }
   .vb-result p{ font-size:17px; line-height:1.7; color:var(--muted); margin-bottom:14px; }
+  .vb-result p.vb-norefund{ font-size:15px; border-left:3px solid var(--gold, #b8995a); padding:4px 0 4px 14px; color:var(--ink, #14181d); }
   .vb-pay{ margin:28px 0; display:grid; grid-template-columns:auto 1fr; gap:14px 28px; align-items:baseline; padding:28px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   .vb-pay dt{ font-size:14px; color:var(--warm); }
   .vb-pay dd{ margin:0; font-size:19px; color:var(--ink); }
@@ -399,7 +400,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     <div class="vb-sec-head"><h2>How reserving works</h2></div>
     <ol>
       <li><h3>Register below</h3><p>You'll get a personal code, like VB-014, and your seat is held for 24 hours.</p></li>
-      <li><h3>Pay by Zelle</h3><p>Send $1,150 within 24 hours and put your code in the Zelle memo so we can match your payment.</p></li>
+      <li><h3>Pay by Zelle</h3><p>Send $1,150 within 24 hours and put your code in the Zelle memo so we can match your payment. Payment is non-refundable.</p></li>
       <li><h3>You're confirmed</h3><p>Once your payment arrives we'll email your confirmation and the ANdAZ room discount code.</p></li>
     </ol>
   </section>
@@ -432,7 +433,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
           <p class="vb-err full" id="formErr" role="alert" hidden></p>
           <div class="full actions">
             <button class="btn" type="submit" id="submitBtn">Reserve my seat</button>
-            <p class="fine" id="submitFine">Your seat is reserved once your $1,150 payment is received.</p>
+            <p class="fine" id="submitFine">Your seat is reserved once your $1,150 payment is received. All payments are non-refundable. If you can’t attend, you’re welcome to transfer your seat to another agent.</p>
           </div>
         </form>
       </div>
@@ -477,7 +478,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     $('heroCta').textContent = full ? 'Join the waitlist' : 'Reserve your seat';
     if ($('waitNote')) $('waitNote').hidden = !full;
     if ($('submitBtn')) $('submitBtn').textContent = full ? 'Join the waitlist' : 'Reserve my seat';
-    if ($('submitFine')) $('submitFine').textContent = full ? 'Joining the waitlist doesn’t reserve a seat or require payment.' : 'Your seat is reserved once your $1,150 payment is received.';
+    if ($('submitFine')) $('submitFine').textContent = full ? 'Joining the waitlist doesn’t reserve a seat or require payment.' : 'Your seat is reserved once your $1,150 payment is received. All payments are non-refundable. If you can’t attend, you’re welcome to transfer your seat to another agent.';
   }
   function poll(){
     fetch(API + '?action=status', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
@@ -515,7 +516,8 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
           '<dt>Send by Zelle to</dt><dd>' + zelle + '</dd>' +
           '<dt>Zelle memo</dt><dd>' + esc(r.code) + ', nothing else, so we can match your payment</dd>' +
         '</dl>' +
-        '<p>Your seat is reserved once payment is received. We’ll email your confirmation and the ANdAZ room discount code after that.</p></div>';
+        '<p>Your seat is reserved once payment is received. We’ll email your confirmation and the ANdAZ room discount code after that.</p>' +
+        '<p class="vb-norefund"><strong>Please note:</strong> All payments are non-refundable. If you can’t attend, you’re welcome to transfer your seat to another agent.</p></div>';
     }
     area.innerHTML = html;
     var c = $('copyCode');

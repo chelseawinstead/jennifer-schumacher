@@ -275,7 +275,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
     if (!g.ok){ show('<h1>We couldn’t find that registration.</h1><p class="lede">The link may be incomplete. Use the button in your confirmation email, or contact Jennifer.</p>' + contact); return; }
     var n = esc(g.first_name);
     if (g.status === 'paid'){
-      show('<h1>You’re confirmed, ' + n + '.</h1><p class="lede">Your payment has been received and your seat is reserved under code <strong>' + esc(g.code) + '</strong>. We’ll see you Friday, January 8 at the ANdAZ Resort, Scottsdale.</p>' + contact);
+      show('<h1>You’re confirmed, ' + n + '.</h1><p class="lede">Your payment has been received and your seat is reserved under code <strong>' + esc(g.code) + '</strong>. We’ll see you Friday, January 8 at the ANdAZ Resort, Scottsdale.</p><p class="vbp-note" style="margin-bottom:16px"><strong>Please note:</strong> All payments are non-refundable. If you can’t attend, you’re welcome to transfer your seat to another agent.</p>' + contact);
     } else if (g.status === 'waitlist'){
       show('<h1>You’re on the waitlist, ' + n + '.</h1><p class="lede">All seats are taken right now, so there’s nothing to pay. If a seat opens, we’ll contact you in the order you joined. Your waitlist code is <strong>' + esc(g.code) + '</strong>.</p>' + contact);
     } else if (g.status === 'expired' || g.status === 'cancelled'){
@@ -291,7 +291,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
           '<dt>Zelle memo</dt><dd>' + esc(g.code) + '</dd>' +
         '</dl>' +
         '<ol class="vbp-steps"><li>Open your bank’s app and choose Zelle.</li><li>Send $' + Number(g.price).toLocaleString() + ' to ' + esc(g.zelle_to || 'info@schumacherliving.com') + '.</li><li>Type ' + esc(g.code) + ' in the memo so we can match your payment.</li></ol>' +
-        '<p class="vbp-note" style="margin-bottom:16px">Once your payment arrives, we’ll email your confirmation and the ANdAZ room discount code.</p>' + contact);
+        '<p class="vbp-note" style="margin-bottom:16px">Once your payment arrives, we’ll email your confirmation and the ANdAZ room discount code.<br><strong>Please note:</strong> All payments are non-refundable. If you can’t attend, you’re welcome to transfer your seat to another agent.</p>' + contact);
       var copy = function(btn, text){ btn.addEventListener('click', function(){ if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){ btn.textContent = 'Copied'; }); }); };
       copy(document.getElementById('cp'), g.code);
       copy(document.getElementById('cpz'), g.zelle_to || 'info@schumacherliving.com');
