@@ -658,12 +658,12 @@
   // main, venue and link preview photos; blank means the built-in picture
   var PICS = { hero:{ name:'Main photo', where:'Top of the invite page. A tall photo works best.', std:'/big-50/hero.jpg', max:2000 },
     venue:{ name:'Venue photo', where:'Invite page and party app. A wide photo works best.', std:'/big-50/venue.jpg', max:2000 },
-    share:{ name:'Link preview photo', where:'Cropped to a wide rectangle, keeping the middle.', std:'/big-50/og.jpg', crop:[1200, 630] } };
+    share:{ name:'Link preview photo', where:'Your photo is cropped to this wide shape, keeping the middle. The original has the party date printed on it, so replace it if the date changes.', std:'/big-50/og.jpg', crop:[1200, 630] } };
   var pics = {}, picKey = '';
   function drawPics(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-pic]'), function(el){
       var k = el.dataset.pic, d = PICS[k];
-      el.innerHTML = '<div class="top"><b>' + d.name + '</b></div><div class="hphoto"><img src="' + esc(pics[k] || d.std) + '" alt="">' +
+      el.innerHTML = '<div class="top"><b>' + d.name + '</b></div><div class="hphoto"><img src="' + esc(pics[k] || d.std) + '" alt=""' + (d.crop ? ' style="aspect-ratio:1200/630;width:240px"' : '') + '>' +
         '<span><button class="ghost" type="button" data-p="set" style="padding:7px 12px">Replace photo</button>' +
         (pics[k] ? ' <button class="ghost" type="button" data-p="std" style="padding:7px 12px">Use the original</button>' : '') + '</span></div><p class="help" style="margin:0">' + d.where + '</p>';
     });
@@ -835,7 +835,7 @@
   $('saveDetails').addEventListener('click', function(){
     var btn = this, bad = whenWarn(); if (bad){ $('savedMsg').textContent = 'Not saved. Under When: ' + bad; return; }
     var w = readWhen(), moved = whenKey() !== whenWas;
-    if (moved && !confirm('Move the party to ' + $('sDate').value + ', ' + $('sTime').value + '?\n\nThe countdown, calendar button and reminder emails will all move too. Guests are not told automatically.')) return;
+    if (moved && !confirm('Move the party to ' + $('sDate').value + ', ' + $('sTime').value + '?\n\nThe countdown, calendar button and reminder emails will all move too. Guests are not told automatically.' + (pics.share ? '' : '\n\nThe link preview photo has the old date printed on it, so replace that too (Link preview tab).'))) return;
     btn.disabled = true; $('savedMsg').textContent = '';
     var closes = $('sCloses').value ? $('sCloses').value + 'T23:59:00-07:00' : null;
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
