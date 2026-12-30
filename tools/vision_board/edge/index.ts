@@ -701,6 +701,30 @@ Deno.serve(async (req) => {
         return json({ ok: true, url: `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/vision-board-photos/${path}` });
       }
 
+      // Setup tab: each year's event basics (seats, price, dates, venue, app end date)
+      if (action === "team-setup") {
+        const [row] = await sql`select vision_board.team_setup() as r`;
+        return json(row.r);
+      }
+      if (action === "team-setup-save" && req.method === "POST") {
+        const st = b.setup && typeof b.setup === "object" ? b.setup : {};
+        const setup: Record<string, unknown> = {};
+        for (const k of ["event_name", "start_date", "end_date", "friday_time", "saturday_time", "party_time", "contact_phone", "contact_email", "notes"]) if (k in st) setup[k] = clean(st[k], k === "notes" ? 4000 : 200);
+        if ("charity" in st) setup.charity = Math.max(0, Number(st.charity) | 0);
+        const ven = b.venue && typeof b.venue === "object" ? b.venue : {};
+        const venue: Record<string, unknown> = {};
+        for (const k of ["name", "address", "phone", "booking_label"]) if (k in ven) venue[k] = clean(ven[k], 300);
+        if ("booking_url" in ven) { const u = clean(ven.booking_url, 1000); venue.booking_url = /^https?:\/\//.test(u) ? u : ""; }
+        const p: Record<string, unknown> = { setup, venue };
+        for (const k of ["capacity", "team_capacity", "local_capacity", "local_team_capacity", "price", "hold_hours"]) if (k in b) p[k] = Number(b[k]) | 0;
+        for (const k of ["registration_open", "local_open"]) if (k in b) p[k] = b[k] === true;
+        if ("zelle_to" in b) { const z = clean(b.zelle_to, 160); if (z && !EMAIL.test(z)) return json({ ok: false, error: "zelle_to" }, 400); p.zelle_to = z; }
+        if ("agenda_closes_at" in b) p.agenda_closes_at = b.agenda_closes_at && !isNaN(Date.parse(b.agenda_closes_at)) ? new Date(b.agenda_closes_at).toISOString() : "";
+        const [row] = await sql`select vision_board.team_setup_save(${sql.json(p)}) as r`;
+        _status = null;
+        return json(row.r, row.r.ok ? 200 : 400);
+      }
+
       // Seat limit for the team (public page stays at the regular capacity)
       if (action === "team-seat-limit" && req.method === "POST") {
         const [row] = await sql`select vision_board.team_set_seat_limit(${Number(b.limit) | 0}, ${b.track === "local" ? "local" : "paid"}) as r`;

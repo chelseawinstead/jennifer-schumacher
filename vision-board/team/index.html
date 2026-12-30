@@ -467,6 +467,19 @@
   .fly-prev{ width:100%; aspect-ratio:8.5/11; overflow:hidden; position:relative; box-shadow:0 8px 22px rgba(0,0,0,.14); background:#fbf9f5; }
   .fly-prev iframe{ position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; pointer-events:none; }
   .fly-prev .ld{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#8a8378; font-size:14px; }
+  .su-sec{ border:1px solid #e6e1d8; background:#fff; margin:18px 0; }
+  .su-sec > h3{ margin:0; padding:14px 18px; background:#002349; color:#fff; font-family:"Cormorant Garamond",serif; font-weight:400; font-size:24px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .su-sec > h3 small{ font-family:Jost,sans-serif; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#d6b77a; }
+  .su-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 18px; padding:16px 18px 6px; }
+  .su-grid .wide{ grid-column:span 2; } .su-grid .full{ grid-column:1/-1; }
+  .su-grid .fld small{ display:block; margin-top:4px; font-size:12px; color:#9a968d; line-height:1.4; }
+  .su-tog{ display:flex; align-items:center; gap:10px; font-size:15px; color:#14181d; margin:4px 0 14px; cursor:pointer; }
+  .su-tog input{ width:18px; height:18px; }
+  .su-bar{ position:sticky; bottom:0; background:#fff; border-top:1px solid #e6e1d8; padding:14px 0; display:flex; gap:14px; align-items:center; z-index:2; }
+  .su-dup{ border:1px dashed #cfc6b4; background:#faf7f0; padding:16px 18px; margin:18px 0; font-size:15px; line-height:1.6; color:#55585c; }
+  .su-dup button{ margin-top:10px; }
+  @media (max-width:900px){ .su-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:600px){ .su-grid{ grid-template-columns:1fr; } .su-grid .wide{ grid-column:auto; } }
   .dy-tabs{ display:flex; gap:0; border-bottom:1px solid #e6e1d8; margin:10px 0 4px; flex-wrap:wrap; }
   .dy-tabs button{ background:none; border:0; border-bottom:3px solid transparent; padding:12px 20px; font:inherit; font-size:16px; color:#55585c; cursor:pointer; }
   .dy-flowlink{ margin-left:auto; align-self:center; font-size:14px; color:#8a6d2f; text-decoration:none; padding:0 6px; }
@@ -611,6 +624,7 @@
     <button class="ghost" id="logoutBtn">Sign out</button>
   </div>
   <nav class="nav" id="nav" hidden aria-label="Team sections">
+    <button type="button" data-view="setup">Setup</button>
     <button type="button" data-view="attendees">Attendees</button>
     <button type="button" data-view="todo">To Do</button>
     <button type="button" data-view="days">Event days</button>
@@ -842,6 +856,13 @@
     <p class="mail-help" style="margin-top:8px">Photos, screenshots or PDFs, up to 7 MB each.</p>
     <div class="td-dfoot"><span class="mail-help" id="tdMeta" style="margin:0"></span><button type="button" class="td-del" id="tdDelete">Delete this to do</button></div>
   </aside>
+</div>
+<div class="mail-wrap page" id="setupBox" hidden>
+  <div class="mail">
+    <div class="mail-head"><h2>Setup</h2></div>
+    <p class="mail-help">This year’s event basics in one place. Fields marked <b>Live</b> change the site as soon as you save. The rest are kept for next year’s copy.</p>
+    <div id="setupBody"><p class="mail-help">Loading…</p></div>
+  </div>
 </div>
 <div class="mail-wrap page" id="daysBox" hidden>
   <div class="mail">
@@ -2260,12 +2281,13 @@
   });
 
   // ---- top navigation: each section fills the page ----
-  var view = '', VIEWS = { attendees:'app', agenda:'agBox', seating:'seatBox', checkin:'ciBox', pages:'pagesBox', templates:'tplBox', todo:'todoBox', days:'daysBox', chat:'chatBox', host:'agBox', venue:'agBox', settings:'agBox' };
+  var view = '', VIEWS = { setup:'setupBox', attendees:'app', agenda:'agBox', seating:'seatBox', checkin:'ciBox', pages:'pagesBox', templates:'tplBox', todo:'todoBox', days:'daysBox', chat:'chatBox', host:'agBox', venue:'agBox', settings:'agBox' };
   var AGV = { agenda:'schedule', host:'host', venue:'venue', settings:'settings' };
   function viewFromHash(){ var h = location.hash.replace('#',''); return VIEWS[h] ? h : 'attendees'; }
   function unsaved(){
     if (AGV[view] && agDirty) return { agenda:'agenda', host:'Jennifer’s card', venue:'venue', settings:'app settings' }[view];
     if (view === 'seating' && st.dirty) return 'seating';
+    if (view === 'setup' && su.dirty) return 'setup';
     if (view === 'templates' && $('tStatus').textContent === 'Unsaved changes') return 'email template';
     if (view === 'templates' && bc.dirty) return 'custom email';
     if (view === 'templates' && bc.sending) return 'custom email (it’s still sending — keep this page open until it finishes)';
@@ -2290,6 +2312,7 @@
     if (v === 'pages') renderPages();
     if (v === 'checkin') ciTeamLoad();
     if (v === 'days') daysLoad();
+    if (v === 'setup') suLoad();
     if (v === 'todo') tdLoad();
     if (v !== 'todo') tdCloseDrawer();
   }
@@ -2642,6 +2665,76 @@
     api('team-todo', { op:'delete', id:t.id }).then(function(d){ if (!d.ok) return toast('Didn’t delete. Try again.'); td.list = td.list.filter(function(x){ return x.id !== t.id; }); td.timers = {}; $('tdWrap').hidden = true; document.body.style.overflow = ''; td.open = null; tdRender(); toast('Deleted'); }); });
 
   // ---- Event days: day-by-day what to do (ticks saved on this device) ----
+  // ---- Setup: each year's event basics ----
+  var su = { d:null, dirty:false };
+  function suLoad(){
+    $('setupBody').innerHTML = '<p class="mail-help">Loading…</p>';
+    api('team-setup').then(function(r){ if (!r || !r.ok){ $('setupBody').innerHTML = '<p class="msg-err">Couldn’t load setup. Refresh and try again.</p>'; return; } su.d = r; su.dirty = false; suDraw(); });
+  }
+  function suDraw(){
+    var d = su.d, u = d.setup || {}, v = d.venue || {};
+    var LIVE = ' <b style="color:#2f6b4f;font-size:11px;letter-spacing:.1em">LIVE</b>';
+    function f(id, label, val, o){ o = o || {}; return '<label class="fld' + (o.cls ? ' ' + o.cls : '') + '">' + label + (o.live ? LIVE : '') + '<input id="su-' + id + '" type="' + (o.type || 'text') + '"' + (o.min != null ? ' min="' + o.min + '"' : '') + ' value="' + esc(val == null ? '' : val) + '">' + (o.help ? '<small>' + o.help + '</small>' : '') + '</label>'; }
+    function t(id, label, on, help){ return '<label class="su-tog"><input type="checkbox" id="su-' + id + '"' + (on ? ' checked' : '') + '><span>' + label + LIVE + (help ? '<br><small style="color:#9a968d">' + help + '</small>' : '') + '</span></label>'; }
+    var closes = d.agenda_closes_at ? new Date(new Date(d.agenda_closes_at).getTime() - 7*36e5).toISOString().slice(0,10) : '';
+    $('setupBody').innerHTML =
+      '<section class="su-sec"><h3>The event <small>' + esc(d.event_year) + '</small></h3><div class="su-grid">' +
+        f('event_name', 'Event name', u.event_name, { cls:'wide' }) + f('year', 'Year', d.event_year, { help:'Changes when you make next year’s copy.' }) +
+        f('start_date', 'First day', u.start_date, { type:'date' }) + f('end_date', 'Last day', u.end_date, { type:'date' }) + '<span></span>' +
+        f('friday_time', 'First day: arrival / check-in time', u.friday_time) + f('saturday_time', 'Second day: speaker sessions', u.saturday_time) + f('party_time', 'Vision Board Party time', u.party_time) +
+      '</div></section>' +
+      '<section class="su-sec"><h3>Location</h3><div class="su-grid">' +
+        f('v_name', 'Venue name', v.name, { cls:'wide', live:true, help:'Shown in the guest app.' }) + f('v_phone', 'Venue phone', v.phone, { live:true }) +
+        f('v_address', 'Address', v.address, { cls:'full', live:true }) +
+        f('v_booking_label', 'Room booking button text', v.booking_label, { live:true }) + f('v_booking_url', 'Room booking link', v.booking_url, { cls:'wide', live:true }) +
+      '</div></section>' +
+      '<section class="su-sec"><h3>Agents (paid seats) <small>' + d.taken + ' seats in use now</small></h3><div class="su-grid">' +
+        f('capacity', 'Seats on the public page', d.capacity, { type:'number', min:1, live:true, help:'The public counter. Sign-ups past this go to the waitlist.' }) +
+        f('team_capacity', 'Team seat limit', d.team_capacity, { type:'number', min:1, live:true, help:'The most seats you can fill, offering extra from the waitlist.' }) +
+        f('price', 'Price per seat ($)', d.price, { type:'number', min:0, live:true, help:'Applies to new sign-ups.' }) +
+        f('charity', 'Of that, to charity ($)', u.charity, { type:'number', min:0 }) +
+        f('hold_hours', 'Hours to pay before a held seat is released', d.hold_hours, { type:'number', min:1, live:true }) +
+        f('zelle_to', 'Zelle payments go to', d.zelle_to, { live:true }) +
+        '<div class="full">' + t('registration_open', 'Registration is open', d.registration_open, 'Turn off to close the public sign-up page.') + '</div>' +
+      '</div></section>' +
+      '<section class="su-sec"><h3>Local guests (free, party only) <small>' + d.local_taken + ' spots in use now</small></h3><div class="su-grid">' +
+        f('local_capacity', 'Spots on the local sign-up page', d.local_capacity, { type:'number', min:0, live:true }) +
+        f('local_team_capacity', 'Team limit for locals', d.local_team_capacity, { type:'number', min:0, live:true }) + '<span></span>' +
+        '<div class="full">' + t('local_open', 'Local sign-up is open', d.local_open) + '</div>' +
+      '</div></section>' +
+      '<section class="su-sec"><h3>Guest app &amp; contact</h3><div class="su-grid">' +
+        f('closes', 'Guest app stops working after', closes, { type:'date', live:true, help:'Guests can use their app through the end of this day (Arizona time).' }) +
+        f('contact_phone', 'Jennifer’s contact phone', u.contact_phone) + f('contact_email', 'Jennifer’s contact email', u.contact_email) +
+        '<label class="fld full">Notes for next year<textarea id="su-notes" rows="3" placeholder="Anything to remember when setting up next year">' + esc(u.notes || '') + '</textarea></label>' +
+      '</div></section>' +
+      '<div class="su-dup"><b>Make next year’s event</b><br>After this year’s event, this button will copy everything here into a new ' + (Number(d.event_year) + 1) + ' version, with the dates moved ahead a year and an empty guest list. ' + esc(d.event_year) + ' stays saved as it is.<br><button type="button" class="ghost" disabled>Duplicate for ' + (Number(d.event_year) + 1) + ' (coming after the event)</button></div>' +
+      '<div class="su-bar"><button type="button" class="solid" id="suSave">Save setup</button><span class="mail-help" id="suStatus" style="margin:0"></span></div>';
+    $('su-year').disabled = true;
+  }
+  $('setupBody').addEventListener('input', function(){ su.dirty = true; $('suStatus').textContent = 'Unsaved changes'; });
+  $('setupBody').addEventListener('click', function(e){
+    if (!e.target.closest('#suSave')) return;
+    var g = function(id){ var el = $('su-' + id); return el ? el.value.trim() : ''; }, n = function(id){ return Number(g(id)); }, c = function(id){ return $('su-' + id).checked; };
+    var cl = g('closes');
+    var body = {
+      setup:{ event_name:g('event_name'), start_date:g('start_date'), end_date:g('end_date'), friday_time:g('friday_time'), saturday_time:g('saturday_time'), party_time:g('party_time'),
+        charity:n('charity'), contact_phone:g('contact_phone'), contact_email:g('contact_email'), notes:$('su-notes').value },
+      venue:{ name:g('v_name'), phone:g('v_phone'), address:g('v_address'), booking_label:g('v_booking_label'), booking_url:g('v_booking_url') },
+      capacity:n('capacity'), team_capacity:n('team_capacity'), price:n('price'), hold_hours:n('hold_hours'), zelle_to:g('zelle_to'),
+      local_capacity:n('local_capacity'), local_team_capacity:n('local_team_capacity'), registration_open:c('registration_open'), local_open:c('local_open'),
+      agenda_closes_at: cl ? cl + 'T23:59:00-07:00' : ''
+    };
+    var ERR = { capacity:'Public seats must be between 1 and 500.', team_capacity:'The team seat limit can’t be lower than the public seats.', below_taken:'The team seat limit can’t be lower than the seats already in use.',
+      local:'Check the local guest numbers: the team limit can’t be lower than the public spots.', local_below_taken:'The local team limit can’t be lower than the spots already in use.',
+      price:'Check the price.', hold_hours:'Hours to pay must be between 1 and 720.', zelle_to:'Check the Zelle email address.' };
+    $('suSave').disabled = true; $('suStatus').textContent = 'Saving…';
+    api('team-setup-save', body).then(function(r){
+      $('suSave').disabled = false;
+      if (r && r.ok){ su.d = r; su.dirty = false; suDraw(); $('suStatus').textContent = 'Saved.'; toast('Setup saved.'); load(); }
+      else $('suStatus').textContent = ERR[r && r.error] || 'That didn’t save. Please try again.';
+    }, function(){ $('suSave').disabled = false; $('suStatus').textContent = 'That didn’t save. Please try again.'; });
+  });
+
   function daysLoad(){
     var g = s_guide(), ci = null;
     function draw(){
