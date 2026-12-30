@@ -422,8 +422,23 @@
   .sess-list .spk-check small{ color:#8a8378; }
   .sess-list .spk-check.full{ opacity:.55; cursor:not-allowed; }
   .sess-list .spk-check.full .full-note{ color:#a2453a; }
+  .ci-flow{ margin:6px 0 22px; border:1px solid #e6e1d8; background:#fff; padding:4px 18px 16px; }
+  .ci-pics{ display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:22px; }
+  .ci-pic{ margin:0; }
+  .ci-pic .ph{ border:8px solid #14181d; border-radius:26px; overflow:hidden; background:#fff; aspect-ratio:9/16; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .ci-pic .ph img{ width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .ci-pic.paper .ph{ border:1px solid #e6e1d8; border-radius:4px; background:#f6f3ee; padding:12px; }
+  .ci-pic.paper .ph img{ object-fit:contain; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  .ci-pic figcaption{ margin-top:10px; }
+  .ci-pic .n{ display:inline-flex; width:22px; height:22px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-size:12px; margin-right:6px; }
+  .ci-pic .who{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a6d2f; }
+  .ci-pic.staff .who{ color:#002349; }
+  .ci-pic b{ display:block; font-weight:500; margin-top:6px; font-size:15px; }
+  .ci-pic p{ margin:4px 0 0; font-size:14px; line-height:1.45; color:#55585c; }
+  .ci-flow > summary{ cursor:pointer; font-family:"Cormorant Garamond",serif; font-size:24px; color:#002349; padding:10px 0; }
   .dy-tabs{ display:flex; gap:0; border-bottom:1px solid #e6e1d8; margin:10px 0 4px; flex-wrap:wrap; }
   .dy-tabs button{ background:none; border:0; border-bottom:3px solid transparent; padding:12px 20px; font:inherit; font-size:16px; color:#55585c; cursor:pointer; }
+  .dy-flowlink{ margin-left:auto; align-self:center; font-size:14px; color:#8a6d2f; text-decoration:none; padding:0 6px; }
   .dy-tabs button[aria-selected="true"]{ color:#002349; border-bottom-color:#b8995a; font-weight:500; }
   .fl-intro p{ color:#55585c; font-size:15px; line-height:1.55; max-width:860px; }
   .fl{ display:grid; grid-template-columns:170px repeat(4, minmax(150px, 1fr)); gap:10px 18px; margin-top:14px; overflow-x:auto; }
@@ -2565,10 +2580,9 @@
         { k:'saturday', tab:'Saturday', h:'Saturday, January 9', sub:'Sessions + Vision Board Party', items:(function(){ var a = agendaItems(1), i = a.findIndex(function(x){ return /vision board party/i.test(x.b); }); if (i < 0) i = a.length; return a.slice(0, i).concat(SAT_PARTY, a.slice(i)); })() }
       ];
       var done = {}; try { done = JSON.parse(localStorage.getItem('vbDays') || '{}'); } catch(e){}
-      var tabs = D.map(function(d){ return [d.k, d.tab]; }).concat([['flow', 'How check-in works']]);
+      var tabs = D.map(function(d){ return [d.k, d.tab]; });
       var cur = daysTab || (function(){ var t = new Date(new Date().getTime() - 7 * 3600000).toISOString().slice(0, 10); return t === '2027-01-08' ? 'friday' : t === '2027-01-09' ? 'saturday' : 'before'; })();
-      var head = '<div class="dy-tabs" role="tablist">' + tabs.map(function(t){ return '<button type="button" role="tab" data-dytab="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>';
-      if (cur === 'flow'){ $('daysBody').innerHTML = head + daysFlow(tm(cf, '3:20pm'), tm(cp, '1:40pm')); return; }
+      var head = '<div class="dy-tabs" role="tablist">' + tabs.map(function(t){ return '<button type="button" role="tab" data-dytab="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '<a class="dy-flowlink" href="#checkin">How check-in works →</a></div>';
       $('daysBody').innerHTML = head + D.filter(function(d){ return d.k === cur; }).map(function(d, di){
         return '<section class="dy-day"><h3>' + esc(d.h) + '<small>' + esc(d.sub) + '</small></h3>' + d.items.map(function(it, ii){
           var id = it.id || ('a' + di + '-' + ii + '-' + it.b), on = !!done[id];
@@ -2580,6 +2594,21 @@
     api('team-checkin').then(function(d){ if (d && d.ok){ ci = d; ciT = d; draw(); } });
   }
   var daysTab = '';
+  var ciPicsOpen = true;
+  function ciPics(tf, tp){
+    var IMG = '/images/vbc-checkin/';
+    var steps = [
+      ['agent', '1-checkin-button.jpg', 'The Check in button appears', 'At ' + tf + ' Friday (' + tp + ' Saturday), a gold Check in button shows at the top of every guest’s app.'],
+      ['agent', '2-scan.jpg', 'Tap it, then “Scan the check-in code”', 'Their camera opens. Camera not working? They tap “Show this screen at the table” and the team checks them in by name.'],
+      ['agent paper', 'flyer.jpg', 'Point the camera at the flyer', 'The flyer stands on the check-in table. Friday’s and Saturday’s flyers have different codes.'],
+      ['agent', '3-checked-in.jpg', '“You’re checked in!”', 'They see this right away and walk up to the table.'],
+      ['staff', '4-volunteers.jpg', 'Their name pops up for the volunteer', 'It appears under “Ready for a name tag” (or gift bag). Hand it over and tap “Hand name tag ✓”. No phone? Search the name and tap “Check in & name tag”.'],
+      ['agent', '5-your-seat.jpg', 'They find their seat', 'In Schedule, a gold “Your seat · Table 4” tag shows on each session. Tapping it shows who’s at their table.']
+    ];
+    return '<details class="ci-flow ci-pics-wrap"' + (ciPicsOpen ? ' open' : '') + '><summary>Step by step, with pictures</summary><p class="mail-help" style="margin:2px 0 14px">What guests and volunteers actually see on their phones. Names are examples.</p><div class="ci-pics">' + steps.map(function(x, i){
+      return '<figure class="ci-pic ' + x[0] + '"><div class="ph"><img src="' + IMG + x[1] + '" alt="" loading="lazy"></div><figcaption><span class="n">' + (i + 1) + '</span><span class="who">' + (x[0] === 'staff' ? 'Volunteer' : x[0] === 'agent paper' ? 'At the table' : 'Guest') + '</span><b>' + esc(x[2]) + '</b><p>' + esc(x[3]) + '</p></figcaption></figure>';
+    }).join('') + '</div></details>';
+  }
   function daysFlow(tf, tp){
     var lanes = [
       ['auto', 'Behind the scenes', 'Happens on its own'],
@@ -2632,12 +2661,14 @@
   });
 
   // ---- Check-in controls (switches, QR signs, volunteers' PIN) ----
-  var ciT = null;
+  var ciT = null, ciFlowOpen = true;
   function ciTeamLoad(){ return api('team-checkin').then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); } else $('ciTeam').innerHTML = '<p class="mail-help">Couldn’t load check-in. Refresh and try again.</p>'; }); }
   function ciUrl(s){ return SITE + '/vision-board/2027-agenda?ci=' + s.session + '&k=' + s.key; }
   var CI_THING = { friday:'name tag', party:'gift bag' };
   function ciTeamRender(){
-    $('ciTeam').innerHTML = '<div class="ci-grid">' + ciT.sessions.map(function(s){
+    var tmf = function(x){ var m = x && /T(\d\d):(\d\d)/.exec(x.auto_at || ''); if (!m) return ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h >= 12 ? 'pm' : 'am'); };
+    var sf = ciT.sessions.filter(function(x){ return x.session === 'friday'; })[0], sp = ciT.sessions.filter(function(x){ return x.session === 'party'; })[0];
+    $('ciTeam').innerHTML = '<details class="ci-flow"' + (ciFlowOpen ? ' open' : '') + '><summary>How check-in works</summary>' + daysFlow(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm') + '</details>' + ciPics(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm') + '<div class="ci-grid">' + ciT.sessions.map(function(s){
       var mode = s.mode || 'off', vol = SITE + '/vision-board/checkin/' + s.session, when = ciWhen(s.auto_at);
       var note = { auto:'Auto: the Check in button appears in every eligible guest’s app on its own at ' + when + '. Nobody needs to do anything.',
         off:'Off: guests don’t see a Check in button, even after the auto time.', test:'Test: only test accounts (like Chelsea’s) see the button. Real guests see nothing.', on:'On: every eligible guest sees the Check in button now.' }[mode];
@@ -2695,6 +2726,7 @@
     var body = {}; body[at.dataset.ciat + '_auto_at'] = at.value + ':00-07:00';
     ciSave(body, 'Auto time saved');
   });
+  $('ciTeam').addEventListener('toggle', function(e){ if (e.target.classList && e.target.classList.contains('ci-pics-wrap')) ciPicsOpen = e.target.open; else if (e.target.classList && e.target.classList.contains('ci-flow')) ciFlowOpen = e.target.open; }, true);
   $('ciTeam').addEventListener('click', function(e){
     var cp = e.target.closest('[data-copy]'); if (cp){ (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.copy) : Promise.reject()).then(function(){ toast('Link copied'); }, function(){ prompt('Copy this link:', cp.dataset.copy); }); return; }
     var md = e.target.closest('[data-cimode]');
