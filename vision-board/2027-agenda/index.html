@@ -410,6 +410,7 @@
   .ci-seat .big span{ font-size:26px; color:#8a6d2f; }
   .ci-seat .sess{ margin:12px auto 0; padding-top:12px; border-top:1px solid rgba(184,153,90,.45); max-width:85%; }
   .ci-seat .sess .k{ font-size:11px; }
+  .ci-bar .ci-seat.am{ margin:0 0 10px; }
   .ci-seat .for{ font-size:17px; font-weight:500; color:var(--navy); margin-top:4px; text-wrap:balance; }
   .ci-seat .for.loc{ margin-top:2px; font-size:13px; font-weight:400; color:var(--muted); letter-spacing:.04em; }
   .ci-seat .with{ font-size:14px; color:var(--ink, #14181d); margin-top:8px; line-height:1.45; }
@@ -1555,10 +1556,21 @@
     return done ? 'Enjoy! Your ' + ciThing(it.session) + ' is marked as picked up.' + (tb ? ' Your seat: ' + esc(tb) + '.' : '') : 'Grab your ' + ciThing(it.session) + ' at the check-in table.' + (tb ? ' Your seat: ' + esc(tb) + '.' : '');
   }
   function ciItem(s){ return (data.checkins || []).filter(function(c){ return c.session === s; })[0]; }
+  // Saturday morning: no check-in. From 7:30am Arizona time until the session ends, a gold card shows each agent's table and seat.
+  var AM_ITEM = '3170799e-ee7f-4b69-af81-a354bf973a08', AM_FROM = Date.parse('2027-01-09T07:30:00-07:00'), AM_TO = Date.parse('2027-01-09T12:30:00-07:00');
+  function amCard(){
+    var now = /[?&]amseat=1/.test(location.search) ? AM_FROM : Date.now();
+    if (now < AM_FROM || now >= AM_TO) return '';
+    var t = (data.seats || []).filter(function(x){ return x.session === AM_ITEM; })[0]; if (!t) return '';
+    var item = null; ((data.guide && data.guide.days) || []).forEach(function(d){ (d.items || []).forEach(function(x){ if (x.id === AM_ITEM) item = x; }); });
+    return '<div class="ci-seat am"><div class="k">Good morning! Your seat</div><div class="big"><b>' + esc(t.label || ('Table ' + t.table)) + '</b>' + (t.seat ? '<span>Seat ' + esc(t.seat) + '</span>' : '') + '</div>' +
+      (item && item.title ? '<div class="sess"><div class="k">' + esc(item.time || 'This morning') + '</div><div class="for">' + esc(item.title) + '</div>' + (item.location ? '<div class="for loc">' + esc(item.location) + '</div>' : '') + '</div>' : '') + '</div>';
+  }
+  setInterval(function(){ if (data) renderCi(); }, 60000);
   function renderCi(){
-    var list = data.checkins || [];
-    $('ciBar').hidden = !list.length;
-    $('ciBar').innerHTML = list.map(function(c){
+    var list = data.checkins || [], am = amCard();
+    $('ciBar').hidden = !list.length && !am;
+    $('ciBar').innerHTML = am + list.map(function(c){
       return c.checked_in_at
         ? '<div class="ci-done">' + TICK.replace('<svg', '<svg style="width:22px;height:22px;flex:none"') + '<div><b>Checked in · ' + esc(c.label) + '</b><br><span>' + azClock(c.checked_in_at) + (ciSeated(c.session) ? (ciTable(c) ? ' · your seat: ' + esc(ciTable(c)) : '') : c.gift_at ? ' · ' + ciThing(c.session) + ' picked up' : ' · grab your ' + ciThing(c.session) + ' at the table') + '</span></div></div>'
         : '<button type="button" class="ci-go" data-ci="' + esc(c.session) + '">' + CI_ICON + 'Check in for ' + esc(c.label) + '</button>' +

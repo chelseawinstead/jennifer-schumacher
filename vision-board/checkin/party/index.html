@@ -36,7 +36,7 @@
   .brand{ font-family:'Cormorant Garamond',serif; letter-spacing:.18em; font-size:15px; }
   .brand small{ display:block; font-family:'Jost',sans-serif; letter-spacing:.04em; font-size:12px; color:#9fb0c2; margin-top:2px; }
   .ghost-w{ background:none; border:1px solid rgba(255,255,255,.5); color:#fff; padding:7px 12px; font-size:13px; }
-  .sess{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:14px; }
+  .sess{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:14px; }
   .sess button{ background:rgba(255,255,255,.08); border:0; border-bottom:3px solid transparent; color:#c9d3df; padding:12px 8px; font-size:15px; }
   .sess button[aria-pressed="true"]{ background:#fff; color:var(--navy); border-bottom-color:var(--gold); font-weight:500; }
 
@@ -106,7 +106,7 @@
 <div id="app" hidden>
   <header class="top"><div class="wrap">
     <div class="top-row"><div class="brand">VISION BOARD CREW 2027<small id="updated">Check-in table</small></div><button class="ghost-w" type="button" id="lockBtn">Lock</button></div>
-    <div class="sess" id="sess"><button type="button" data-s="friday" aria-pressed="true">Friday arrival</button><button type="button" data-s="morning" aria-pressed="false">Saturday morning</button><button type="button" data-s="party" aria-pressed="false">Vision Board Party</button></div>
+    <div class="sess" id="sess"><button type="button" data-s="friday" aria-pressed="true">Friday arrival</button><button type="button" data-s="party" aria-pressed="false">Vision Board Party</button></div>
   </div></header>
 
   <main class="wrap">
@@ -138,9 +138,9 @@
   var API = 'https://agnpwmdwofrdyqzttmlv.supabase.co/functions/v1/vision-board';
   var $ = function(id){ return document.getElementById(id); };
   var pin = '', sess = 'friday', data = null, filter = 'all', q = '', seen = {}, first = true;
-  try { pin = sessionStorage.getItem('vbCiPin') || ''; sess = localStorage.getItem('vbCiSess'); if (['friday','morning','party'].indexOf(sess) < 0) sess = 'friday'; } catch(e){}
+  try { pin = sessionStorage.getItem('vbCiPin') || ''; sess = localStorage.getItem('vbCiSess'); if (['friday','party'].indexOf(sess) < 0) sess = 'friday'; } catch(e){}
   // /vision-board/checkin/friday, /checkin/morning and /checkin/party are each locked to their own check-in
-  var LOCK = (location.pathname.match(/checkin\/(friday|morning|party)/) || [])[1] || null;
+  var LOCK = (location.pathname.match(/checkin\/(friday|party)/) || [])[1] || null;
   if (LOCK) sess = LOCK;
   var THING = { friday:'name tag', morning:'seat', party:'seat' }, LABEL = { friday:'Friday arrival', morning:'Saturday morning', party:'Vision Board Party' };
   // Saturday morning has nothing to hand out: volunteers point each guest to their table and tap Seated
