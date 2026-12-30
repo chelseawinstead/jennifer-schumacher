@@ -27,6 +27,7 @@ export default async function middleware(req) {
     };
     if (text) put('description|og:description|twitter:description', text);
     if (photo) { put('og:image|twitter:image', photo); put('og:image:alt', "Jennifer's Big 5-0"); }
+    html = html.replace('</head>', '<!-- link preview from the team page -->\n</head>'); // so it's easy to check this ran
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   } catch {
     return;
