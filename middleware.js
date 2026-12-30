@@ -7,6 +7,9 @@ const INFO = 'https://agnpwmdwofrdyqzttmlv.supabase.co/functions/v1/big-50?actio
 const BOT = /bot|facebookexternalhit|facebot|whatsapp|telegram|slack|discord|skype|linkedin|pinterest|snapchat|viber|line\/|preview|crawler|spider|embed|curl/i;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// carry on to the plain page, noting why (x-share-preview header) so a problem is easy to spot
+const plain = (why) => new Response(null, { headers: { 'x-middleware-next': '1', 'x-share-preview': why } });
+
 export default async function middleware(req) {
   if (req.method !== 'GET' || req.headers.get('x-share-inner')) return;
   const person = req.headers.get('sec-fetch-mode') === 'navigate' && !BOT.test(req.headers.get('user-agent') || '');
@@ -19,7 +22,7 @@ export default async function middleware(req) {
       fetch(url.origin + url.pathname, { headers, redirect: 'manual', signal: AbortSignal.timeout(4000) }),
       fetch(INFO, { cache: 'no-store', signal: AbortSignal.timeout(4000) }).then((r) => r.json()),
     ]);
-    if (page.status !== 200 || !info.ok) return;
+    if (page.status !== 200 || !info.ok) return plain('page ' + page.status + ', info ' + !!info.ok);
     const { share_photo: photo, share_text: text } = info.party;
     let html = await page.text();
     const put = (keys, value) => {
@@ -27,9 +30,8 @@ export default async function middleware(req) {
     };
     if (text) put('description|og:description|twitter:description', text);
     if (photo) { put('og:image|twitter:image', photo); put('og:image:alt', "Jennifer's Big 5-0"); }
-    html = html.replace('</head>', '<!-- link preview from the team page -->\n</head>'); // so it's easy to check this ran
-    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
-  } catch {
-    return;
+    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-share-preview': 'team page' } });
+  } catch (e) {
+    return plain(String((e && e.name) || 'error'));
   }
 }
