@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Jennifer's Big 5-0 · You're invited</title>
-<meta name="description" content="Wednesday, January 27, 2027 · 7pm–11pm. Lite fare, endless beverages and music that moves you. Tap to RSVP.">
+<meta name="description" content="You're invited! Tap for the party details and to RSVP.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Jennifer Schumacher">
 <meta property="og:title" content="Jennifer's Big 5-0 🥂 You're invited">
-<meta property="og:description" content="Wednesday, January 27, 2027 · 7pm–11pm. Lite fare, endless beverages and music that moves you. Tap to RSVP.">
+<meta property="og:description" content="You're invited! Tap for the party details and to RSVP.">
 <meta property="og:url" content="https://www.schumacherliving.com/big-50">
 <meta property="og:image" content="https://www.schumacherliving.com/big-50/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Jennifer holding two big 50 balloons with a glass of champagne">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Jennifer's Big 5-0 🥂 You're invited">
-<meta name="twitter:description" content="Wednesday, January 27, 2027 · 7pm–11pm. Tap to RSVP.">
+<meta name="twitter:description" content="You're invited! Tap for the party details and to RSVP.">
 <meta name="twitter:image" content="https://www.schumacherliving.com/big-50/og.jpg">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/images/schumacher-living-navy.png">
@@ -129,6 +129,7 @@
 
   .vibe{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
   .vcard{ position:relative; background:var(--white); border:1px solid var(--line); padding:40px 30px 34px; overflow:hidden; transition:transform .3s, border-color .3s, box-shadow .3s; }
+  .vcard[hidden]{ display:none; }
   .vcard:hover{ transform:translateY(-4px); border-color:var(--pink); box-shadow:0 16px 36px rgba(255,46,151,.14); }
   .vcard .n{ position:absolute; right:22px; top:16px; font-family:var(--serif); font-style:italic; font-size:64px; line-height:1; color:var(--pink-soft); -webkit-text-stroke:1px #ffc2df; }
   .vcard svg{ width:68px; height:68px; color:var(--ink); margin-bottom:26px; }
@@ -267,7 +268,7 @@
     <h1>Jennifer's <span class="big neon">Big 5-0</span></h1>
     <p class="date" id="date">Wednesday, January 27, 2027</p>
     <p class="time" id="time">7:00pm – 11:00pm</p>
-    <p class="lede" id="lede">Lite fare, endless beverages and music that moves you.</p>
+    <p class="lede" id="lede"></p>
     <div class="ctas">
       <a class="btn" href="#rsvp" id="heroRsvp">RSVP now</a>
       <a class="btn line" href="#vibe">See the details</a>
@@ -325,21 +326,21 @@
   <div class="wrap">
     <div class="head rv">
       <h2>The <span class="neon">vibe</span></h2>
-      <p id="details">Lite fare, endless beverages and music that moves you.</p>
+      <p id="details"></p>
     </div>
     <div class="vibe">
       <div class="vcard rv"><span class="n">01</span>
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="34" r="17"/><circle cx="32" cy="34" r="11"/><path d="M9 14v13a3 3 0 0 0 3 3v20M9 14v8M15 14v8M12 14v8"/><path d="M55 14c-4 2-5 8-5 14h5v22"/></svg>
-        <h3>Lite fare</h3><p>Bites to keep you going all night.</p></div>
+        <h3></h3><p></p></div>
       <div class="vcard rv"><span class="n">02</span>
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M17 10h12l-1 14a5 5 0 0 1-10 0z" transform="rotate(-14 23 24)"/><path d="M21 30l-3 20M13 51h10" transform="rotate(-14 23 24)"/><path d="M35 10h12l-1 14a5 5 0 0 1-10 0z" transform="rotate(14 41 24)"/><path d="M41 30l3 20M39 51h10" transform="rotate(14 41 24)"/><path d="M32 4v4M26 6l2 3M38 6l-2 3"/></svg>
-        <h3>Endless beverages</h3><p>Glasses up. Refills on repeat.</p></div>
+        <h3></h3><p></p></div>
       <div class="vcard rv"><span class="n">03</span>
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="34" r="20"/><circle cx="28" cy="34" r="6"/><circle cx="28" cy="34" r="1.5"/><path d="M28 20a14 14 0 0 1 14 14M28 24a10 10 0 0 1 10 10"/><path d="M52 8v26M52 8l8 3"/><circle cx="48" cy="35" r="4"/></svg>
-        <h3>Music that moves you</h3><p>Bring your dancing shoes.</p></div>
+        <h3></h3><p></p></div>
     </div>
     <div class="gift rv" id="gift">
-      <div><q id="giftNote">My gift is your good vibes, but if you feel the need, you can donate to one of my favorite charities.</q></div>
+      <div><q id="giftNote"></q></div>
       <a class="btn dark" id="giftLink" href="#" target="_blank" rel="noopener" hidden>Donate</a>
     </div>
   </div>
@@ -354,7 +355,7 @@
       <ol class="steps">
         <li><b class="neon">1</b><div><strong>RSVP here</strong><span>Name, cell, email and where to mail your thank-you card.</span></div></li>
         <li><b class="neon">2</b><div><strong>Get your party page</strong><span>Venue, time, dress, hotel picks and the Photo Booth, all in one link.</span></div></li>
-        <li><b class="neon">3</b><div><strong>Cheers on the 27th</strong><span>Snap photos with Jen and drop them in the Photo Booth.</span></div></li>
+        <li><b class="neon">3</b><div><strong>Cheers at the party</strong><span>Snap photos with Jen and drop them in the Photo Booth.</span></div></li>
       </ol>
     </div>
 
@@ -442,11 +443,23 @@
   }
 
   // ---------- ribbon ----------
-  (function(){
-    var words = ['Lite fare','Endless beverages','Music that moves you','Good vibes only','Cheers to 50','Wednesday · January 27'];
-    var one = words.map(function(w){ return '<span>' + w + '</span><i>✦</i>'; }).join('');
+  // Jennifer's banner phrases (team page, Wording), then the date
+  function ribbon(p){
+    var words = (p.banner || []).concat((p.date_label || '').split(',').slice(0, 2).map(function(x){ return x.trim(); }).filter(Boolean).join(' · ')).filter(Boolean);
+    if (!words.length) return;
+    var few = words; while (words.length < 6) words = words.concat(few); // keep the band full when there are only a few
+    var one = words.map(function(w){ return '<span>' + esc(w) + '</span><i>✦</i>'; }).join('');
     $('ribbon').innerHTML = one + one;
-  })();
+  }
+  ribbon({ banner:['Cheers to 50'] });
+  // the three boxes under "The vibe" (team page, Wording); a box with no headline is hidden
+  function vibe(list){
+    var cards = document.querySelectorAll('.vibe .vcard');
+    for (var i = 0; i < cards.length; i++){
+      var v = (list || [])[i] || {};
+      cards[i].hidden = !v.title; cards[i].querySelector('h3').textContent = v.title || ''; cards[i].querySelector('p').textContent = v.text || '';
+    }
+  }
 
   // ---------- countdown ----------
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -571,7 +584,7 @@
     }
     $('plan').innerHTML = html; $('plan').hidden = !html;
   }
-  fetch(API + '?action=info').then(function(r){ return r.json(); }).then(function(d){
+  fetch(API + '?action=info', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
     if (!d.ok) return; var p = d.party; P = p; venue(p);
     $('date').textContent = p.date_label; $('time').textContent = p.time_label;
     $('fWhen').textContent = p.date_label; $('fWhenSm').textContent = p.time_label;
@@ -581,7 +594,7 @@
       $('fWhereSm').textContent = [p.location_name ? p.location_address : '', p.location_note].filter(Boolean).join('\n');
     } else if (p.location_note) $('fWhereSm').textContent = p.location_note;
     if (p.dress_code){ $('fDress').textContent = p.dress_code.split('\n')[0]; $('fDressSm').textContent = p.dress_code.split('\n').slice(1).join('\n'); }
-    if (p.details){ $('details').textContent = p.details; $('lede').textContent = p.details; }
+    $('details').textContent = p.details || ''; $('lede').textContent = p.details || ''; ribbon(p); vibe(p.vibe);
     $('giftNote').textContent = p.gift_note || '';
     if (p.charity_url){ $('giftLink').href = p.charity_url; $('giftLink').textContent = p.charity_label || 'Donate'; $('giftLink').hidden = false; }
     $('gift').hidden = !p.gift_note && !p.charity_url;

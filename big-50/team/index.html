@@ -248,6 +248,11 @@
         <fieldset>
           <legend>Invitation wording</legend>
           <label class="f">About the party<textarea id="sDetails"></textarea></label>
+          <p class="help" style="margin:-6px 0 0">Shown on the invite page (at the top and under "The vibe"), the confirmation page and the party app.</p>
+          <label class="f">Scrolling banner on the invite page (one phrase per line, up to 8)<textarea id="sBanner" style="min-height:130px"></textarea></label>
+          <p class="help" style="margin:-6px 0 0">The party date is added to the end for you.</p>
+          <div><b style="font-size:13px">The three boxes under "The vibe"</b> <span class="help">Clear a headline to hide that box</span></div>
+          <div id="sVibe" style="display:grid;gap:10px"></div>
         </fieldset>
         <fieldset>
           <legend>Gifts</legend>
@@ -618,6 +623,7 @@
     var p = D.party;
     $('sLocName').value = p.location_name; $('sLocAddr').value = p.location_address; $('sLocNote').value = p.location_note;
     $('sDate').value = p.date_label; $('sTime').value = p.time_label; $('sDetails').value = p.details; $('sGift').value = p.gift_note;
+    $('sBanner').value = (p.banner || []).join('\n'); drawVibe(p.vibe || []);
     $('sCharity').value = p.charity_url; $('sCharityLabel').value = p.charity_label; $('sClosed').checked = !!p.rsvp_closed; $('sCap').value = D.capacity || 300;
     $('sCloses').value = new Date(p.app_closes_at).toLocaleDateString('en-CA', { timeZone:'America/Phoenix' });
     $('sDress').value = p.dress_code || '';
@@ -625,6 +631,20 @@
     hotels = (p.hotels || []).map(function(h){ return Object.assign({}, h); }); drawHotels();
     drivers = (p.drivers || []).map(function(d){ return Object.assign({}, d); }); drawDrivers();
     gallery = (p.gallery || []).slice(0, 6); while (gallery.length < 6) gallery.push(null); drawGallery();
+  }
+
+  // the three "vibe" boxes on the invite page
+  function drawVibe(list){
+    $('sVibe').innerHTML = [0, 1, 2].map(function(i){
+      var v = list[i] || {};
+      return '<div class="two" data-vibe><label class="f">Box ' + (i + 1) + ' headline<input data-k="title" maxlength="60" value="' + esc(v.title || '') + '"></label>' +
+        '<label class="f">Line under it<input data-k="text" maxlength="160" value="' + esc(v.text || '') + '"></label></div>';
+    }).join('');
+  }
+  function readVibe(){
+    return Array.prototype.map.call(document.querySelectorAll('#sVibe [data-vibe]'), function(r){
+      return { title: r.querySelector('[data-k="title"]').value.trim(), text: r.querySelector('[data-k="text"]').value.trim() };
+    });
   }
 
   // charity links editor
@@ -732,6 +752,7 @@
     var closes = $('sCloses').value ? $('sCloses').value + 'T23:59:00-07:00' : null;
     api('team-settings', { location_name:$('sLocName').value, location_address:$('sLocAddr').value, location_note:$('sLocNote').value,
       date_label:$('sDate').value, time_label:$('sTime').value, details:$('sDetails').value, gift_note:$('sGift').value,
+      banner:$('sBanner').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 8), vibe:readVibe(),
       charity_url:$('sCharity').value, charity_label:$('sCharityLabel').value, charity_about:$('sCharityAbout').value, charity_links: cLinks.filter(function(l){ return (l.url || '').trim(); }), rsvp_closed:$('sClosed').checked, capacity:$('sCap').value, app_closes_at:closes,
       dress_code:$('sDress').value, hotels: hotels.filter(function(h){ return (h.name || '').trim(); }), drivers: drivers.filter(function(d){ return (d.name || '').trim() && (d.phone || '').trim(); }) })
     .then(function(d){

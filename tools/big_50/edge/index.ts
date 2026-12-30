@@ -456,6 +456,8 @@ Deno.serve(async (req) => {
           }
           p.hotels = out;
         }
+        if (Array.isArray(b.banner)) p.banner = b.banner.map((x: unknown) => clean(x, 60)).filter(Boolean).slice(0, 8);
+        if (Array.isArray(b.vibe)) p.vibe = b.vibe.slice(0, 3).map((v: any) => ({ title: clean(v?.title, 60), text: clean(v?.text, 160) }));
         if (Array.isArray(b.charity_links)) {
           p.charity_links = b.charity_links.slice(0, 6).map((l: any) => {
             let url = clean(l?.url, 500); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;

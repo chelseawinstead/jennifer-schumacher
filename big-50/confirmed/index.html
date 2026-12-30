@@ -34,6 +34,7 @@
   main{ max-width:760px; margin:-60px auto 0; padding:0 16px 40px; position:relative; }
   .card{ background:#fff; border:1px solid var(--line); box-shadow:0 18px 40px rgba(0,0,0,.08); padding:26px 24px; }
   .card + .card, .card + section, section + section{ margin-top:18px; }
+  .about{ font-size:17px; line-height:1.6; color:var(--ink); text-align:center; margin:0 0 20px; padding-bottom:20px; border-bottom:1px solid var(--line); }
   .facts{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0; }
   .facts > div{ padding:4px 16px; border-left:1px solid var(--line); }
   .facts > div:first-child{ border-left:0; padding-left:0; }
@@ -98,6 +99,7 @@
   </header>
   <main>
     <div class="card" id="summary">
+      <p class="about" id="about" hidden></p>
       <div class="facts">
         <div><small>When</small><b id="when"></b><span id="time"></span></div>
         <div><small>Where</small><b id="where">Coming soon</b><span id="addr"></span></div>
@@ -132,7 +134,7 @@
   var PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.4 7-12.5A7 7 0 0 0 5 9.5C5 14.6 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 
   function load(){
-    if (PREVIEW) return fetch(API + '?action=info').then(function(r){ return r.json(); }).then(function(d){
+    if (PREVIEW) return fetch(API + '?action=info', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
       return { ok:d.ok, party:d.party, me:{ first_name:'Taylor', attending: qs.get('preview') === 'yes' ? true : qs.get('preview') === 'no' ? false : null, waitlisted: qs.get('preview') === 'wait', plus_one:true, plus_one_name:'Jordan Guest' } };
     });
     if (!R) return Promise.resolve({ ok:false });
@@ -165,6 +167,8 @@
     }
     $('when').textContent = p.date_label || ''; $('time').textContent = p.time_label || '';
     if (p.location_name || p.location_address){ $('where').textContent = p.location_name || p.location_address; $('addr').textContent = p.location_name ? (p.location_address || '') : ''; }
+    if (p.location_note) $('addr').textContent += ($('addr').textContent ? ' · ' : '') + p.location_note;
+    if (yes && p.details){ $('about').textContent = p.details; $('about').hidden = false; }
     if (p.dress_code){ $('dress').textContent = p.dress_code.split('\n')[0]; $('dressSm').textContent = p.dress_code.split('\n').slice(1).join(' '); }
     if (yes && me.plus_one){ $('plus').hidden = false; $('plus').innerHTML = 'Your +1: <b>' + esc(me.plus_one_name || 'a guest') + '</b>'; }
     var where = [p.location_name, p.location_address].filter(Boolean).join(', ');
