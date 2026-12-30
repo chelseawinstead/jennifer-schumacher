@@ -114,13 +114,13 @@
     <div class="stats">
       <div class="stat"><b id="stIn">0</b><span>checked in</span></div>
       <div class="stat"><b id="stLeft">0</b><span>not here yet</span></div>
-      <div class="stat"><b id="stGift">0</b><span id="stGiftLbl">gift bags handed</span></div>
+      <div class="stat"><b id="stGift">0</b><span id="stGiftLbl">name tags handed</span></div>
     </div>
     <div class="bar"><i id="stBar" style="width:0"></i></div>
     <div class="open-note" id="openNote"></div>
 
     <section class="ready" id="ready" hidden>
-      <h2><span id="readyT" style="font:inherit;color:inherit">Ready for a gift bag</span> <span id="readyN"></span></h2>
+      <h2><span id="readyT" style="font:inherit;color:inherit">Ready for a name tag</span> <span id="readyN"></span></h2>
       <div id="readyList"></div>
     </section>
 
@@ -142,12 +142,12 @@
   // /vision-board/checkin/friday, /checkin/morning and /checkin/party are each locked to their own check-in
   var LOCK = (location.pathname.match(/checkin\/(friday|morning|party)/) || [])[1] || null;
   if (LOCK) sess = LOCK;
-  var THING = { friday:'name tag', morning:'seat', party:'gift bag' }, LABEL = { friday:'Friday arrival', morning:'Saturday morning', party:'Vision Board Party' };
+  var THING = { friday:'name tag', morning:'seat', party:'seat' }, LABEL = { friday:'Friday arrival', morning:'Saturday morning', party:'Vision Board Party' };
   // Saturday morning has nothing to hand out: volunteers point each guest to their table and tap Seated
   var W = {
     friday:{ title:'Friday Check-In', sub:'Friday, January 8 · agents · hand out name tags', ready:'Ready for a name tag', hand:'Hand name tag ✓', go:'Check in &amp; name tag', stat:'name tags handed', toastGo:' is checked in. Hand them their name tag!', toastHand:' has their name tag' },
     morning:{ title:'Morning Check-In', sub:'Saturday, January 9 · agents · show everyone to their table', ready:'Show them to their table', hand:'Seated ✓', go:'Check in', stat:'seated', toastGo:' is checked in. Show them to their table!', toastHand:' is seated' },
-    party:{ title:'Vision Board Party Check-In', sub:'Saturday, January 9 · agents + local guests · hand out gift bags', ready:'Ready for a gift bag', hand:'Hand gift bag ✓', go:'Check in &amp; gift bag', stat:'gift bags handed', toastGo:' is checked in. Hand them their gift bag!', toastHand:' has their gift bag' } };
+    party:{ title:'Vision Board Party Check-In', sub:'Saturday, January 9 · agents + local guests · show everyone to their table', ready:'Show them to their table', hand:'Seated ✓', go:'Check in', stat:'seated', toastGo:' is checked in. Show them to their table!', toastHand:' is seated' } };
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2200); }

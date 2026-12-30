@@ -840,7 +840,7 @@
 <div class="mail-wrap page" id="ciBox" hidden>
   <div class="mail">
     <div class="mail-head"><h2>Check-in</h2></div>
-    <p class="mail-help">Three check-ins: <b>Friday arrival</b> (agents get their name tag), <b>Saturday morning</b> (agents are shown to their table) and the <b>Vision Board Party</b> (agents + locals get their gift bag). Each one turns on <b>by itself</b> at its set time (Arizona time): guests then see a <b>Check in</b> button in their app, scan the QR sign on the table, and pop up on the volunteers’ page with their table number. Volunteers can also check anyone in by name.</p>
+    <p class="mail-help">Three check-ins: <b>Friday arrival</b> (agents get their name tag), <b>Saturday morning</b> (agents are shown to their table) and the <b>Vision Board Party</b> (agents + locals are shown to their table). Each one turns on <b>by itself</b> at its set time (Arizona time): guests then see a <b>Check in</b> button in their app, scan the QR sign on the table, and pop up on the volunteers’ page with their table number. Volunteers can also check anyone in by name.</p>
     <div id="ciTeam"><p class="mail-help">Loading…</p></div>
   </div>
 </div>
@@ -2583,9 +2583,9 @@
       var sess = {}; (g.days || []).forEach(function(d, i){ sess[i] = (d.items || []); });
       var agendaItems = function(i){ return (sess[i] || []).map(function(it){ return { t:it.time || '', b:it.title || 'Untitled', p:(it.location ? it.location + '. ' : '') + (function(){ var n = (it.speakers || []).map(function(x){ return spkClean(x.name); }).filter(function(x){ return x.split(/\s+/).length > 1; }); return n.length ? 'With ' + n.join(', ') + '.' : ''; })(), agenda:true }; }); };
       var SAT_PARTY = [
-          { id:'p-setup', t:'Before ' + tm(cp, '1:40pm'), b:'Set up the party check-in table', p:'Party flyer on the table, gift bags ready, and the volunteers’ page switched to “Vision Board Party”. Local guests check in here too.', who:'Volunteers' },
-          { id:'p-on', t:tm(cp, '1:40pm'), auto:true, b:'Party check-in turns on in guests’ apps', p:'Nothing to click. Paid agents and confirmed locals see “Check in for Vision Board Party”.' + modeNote(cp) },
-          { id:'p-run', t:'As guests arrive', b:'Scan, then hand out gift bags', p:'Same as Friday: guests scan the Party flyer, their name pops up, hand the gift bag and tap “Hand gift bag ✓”. Check anyone in by name if needed.', who:'Volunteers' }
+          { id:'p-setup', t:'Before ' + tm(cp, '1:40pm'), b:'Set up the party check-in table', p:'Party flyer on the table and the volunteers’ page switched to “Vision Board Party”. Each name shows its table number. Local guests check in here too.', who:'Volunteers' },
+          { id:'p-on', t:tm(cp, '1:40pm'), auto:true, b:'Party check-in turns on in guests’ apps', p:'Nothing to click. Paid agents and confirmed locals see “Check in for Vision Board Party”, and after scanning their app tells them their table.' + modeNote(cp) },
+          { id:'p-run', t:'As guests arrive', b:'Scan, then show them to their table', p:'Guests scan the Party flyer and their name pops up with their table number. Point them to it and tap “Seated ✓”. Check anyone in by name if needed.', who:'Volunteers' }
       ];
       var SAT_AM = [
           { id:'m-setup', t:'Before ' + tm(cm, '8:45am'), b:'Set up the morning check-in table', p:'Saturday morning flyer on the table and the volunteers’ page switched to “Saturday morning”. Each name shows its table number.', who:'Volunteers' },
@@ -2599,7 +2599,7 @@
           { id:'vol', b:'Send the volunteers their link and PIN', p:'Whoever works the check-in table needs the volunteers’ page on a phone or tablet. Friday: ' + volF.replace('https://www.', '') + ' · Saturday morning: ' + volM.replace('https://www.', '') + ' · Party: ' + volP.replace('https://www.', '') + ' · PIN: <strong>' + esc(pin) + '</strong>', who:'Jennifer’s team', acts:'<button type="button" class="ghost" data-copy="' + volF + '">Copy Friday link</button><button type="button" class="ghost" data-copy="' + volM + '">Copy morning link</button><button type="button" class="ghost" data-copy="' + volP + '">Copy Party link</button>' },
           { id:'links', b:'Make sure every guest has their app link', p:'On Attendees, any paid guest without “agenda link sent” needs one: click Email agenda link on their row. Guests check in from their app, so this matters.', who:'Jennifer’s team' },
           { id:'seat', b:'Finish seating and print the seating chart', p:'On Seating, check each session shows everyone seated and click Save seating. Then Print seating chart for the room.', who:'Jennifer’s team' },
-          { id:'bags', b:'Get name tags and gift bags ready', p:'Name tags sorted A to Z by first name for Friday. Gift bags for agents and locals for Saturday (' + (cp ? cp.total : '—') + ' people).', who:'Jennifer’s team' }
+          { id:'bags', b:'Get name tags ready', p:'Name tags sorted A to Z by first name for Friday.', who:'Jennifer’s team' }
         ]},
         { k:'friday', tab:'Friday', h:'Friday, January 8', sub:'Arrival + sessions', items:[
           { id:'f-setup', t:'Before ' + tm(cf, '3:20pm'), b:'Set up the check-in table', p:'Friday flyer standing up on the table, name tags A to Z, and a phone or tablet open to the Friday volunteers’ page (PIN ' + esc(pin) + ').', who:'Volunteers' },
@@ -2632,7 +2632,7 @@
       ['agent', '2-scan.jpg', 'Tap it, then “Scan the check-in code”', 'Their camera opens. Camera not working? They tap “Show this screen at the table” and the team checks them in by name.'],
       ['agent paper', 'flyer.jpg', 'Point the camera at the flyer', 'The flyer stands on the check-in table. Each check-in has its own flyer and code.'],
       ['agent', '3-checked-in.jpg', '“You’re checked in!”', 'They see this right away and walk up to the table.'],
-      ['staff', '4-volunteers.jpg', 'Their name pops up for the volunteer', 'It appears under “Ready for a name tag” (or gift bag). Hand it over and tap “Hand name tag ✓”. No phone? Search the name and tap “Check in & name tag”.'],
+      ['staff', '4-volunteers.jpg', 'Their name pops up for the volunteer', 'It appears under “Ready for a name tag” (on Saturday, with their table number). Hand it over and tap “Hand name tag ✓”. No phone? Search the name and tap “Check in & name tag”.'],
       ['agent', '5-your-seat.jpg', 'They find their seat', 'In Schedule, a gold “Your seat · Table 4” tag shows on each session. Tapping it shows who’s at their table.']
     ];
     return '<details class="ci-flow ci-pics-wrap"' + (ciPicsOpen ? ' open' : '') + '><summary>Step by step, with pictures</summary><p class="mail-help" style="margin:2px 0 14px">What guests and volunteers actually see on their phones. Names are examples.</p><div class="ci-pics">' + steps.map(function(x, i){
@@ -2651,22 +2651,22 @@
         ['Seating is saved', 'Once you click Save seating, each guest’s table shows in their app under every session.'],
         ['Check in button turns on', 'At each check-in’s set time (Friday ' + tf + ', Saturday party ' + tp + ', Arizona time). Nobody clicks anything.'],
         ['Scan is checked instantly', 'The app confirms the code and puts the guest’s name at the top of the volunteers’ page.'],
-        ['Numbers update live', 'The Check-in tab counts who’s checked in and who has their name tag or gift bag.']
+        ['Numbers update live', 'The Check-in tab counts who’s checked in and who has their name tag or is seated.']
       ],
       staff: [
         ['Get the table ready', 'Print both flyers, finish seating, and send volunteers the link and PIN.'],
         ['Open the volunteers’ page', 'Flyer on the table. Phone or tablet open to that day’s page with the PIN.'],
-        ['Hand it over, tap ✓', 'Hand the name tag (Friday) or gift bag (party), or point them to their table (Saturday morning), then tap ✓. No phone? Search the name and check them in.'],
+        ['Hand it over, tap ✓', 'Hand the name tag (Friday), or point them to their table (Saturday), then tap ✓. No phone? Search the name and check them in.'],
         ['Help anyone stuck', '“Resend app link” emails a guest their app on the spot.']
       ],
       agent: [
         ['Open their app link', 'From their email. Saving it to the home screen makes it one tap at the event.'],
         ['See “Check in” at the top', 'The button appears in their app when check-in opens.'],
-        ['Tap Check in, scan the flyer', 'They see “You’re checked in” and walk up for their name tag or gift bag.'],
+        ['Tap Check in, scan the flyer', 'They see “You’re checked in” and walk up for their name tag (Friday) or head to their table (Saturday).'],
         ['Find their seat', 'Open Schedule: a gold “Your seat · Table 4” tag shows on each session. Tap it to see who’s at their table.']
       ]
     };
-    var html = '<div class="fl-intro"><p>Three check-ins: <b>Friday arrival</b> (name tags), <b>Saturday morning</b> (show agents to their table) and the <b>Vision Board Party</b> (gift bags for agents and locals). Read each row left to right to see what each group does, and down a column to see what happens at the same moment.</p></div>';
+    var html = '<div class="fl-intro"><p>Three check-ins: <b>Friday arrival</b> (name tags), <b>Saturday morning</b> (show agents to their table) and the <b>Vision Board Party</b> (show agents and locals to their table). Read each row left to right to see what each group does, and down a column to see what happens at the same moment.</p></div>';
     html += '<div class="fl"><div class="fl-corner"></div>' + cols.map(function(c, i){ return '<div class="fl-col"><span>' + (i + 1) + '</span>' + esc(c) + '</div>'; }).join('');
     lanes.forEach(function(l){
       html += '<div class="fl-lane ' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + esc(l[2]) + '</small></div>' + cells[l[0]].map(function(c, i){
@@ -2694,9 +2694,9 @@
   var ciT = null, ciFlowOpen = true, ciSub = 'how';
   function ciTeamLoad(){ return api('team-checkin').then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); } else $('ciTeam').innerHTML = '<p class="mail-help">Couldn’t load check-in. Refresh and try again.</p>'; }); }
   function ciUrl(s){ return SITE + '/vision-board/2027-agenda?ci=' + s.session + '&k=' + s.key; }
-  var CI_THING = { friday:'name tag', morning:'seat', party:'gift bag' };
-  var CI_WHO = { friday:'Paid agents · name tags', morning:'Paid agents · shown to their table', party:'Paid agents + confirmed locals · gift bags' };
-  var CI_DONE = { friday:'name tags handed', morning:'seated', party:'gift bags handed' };
+  var CI_THING = { friday:'name tag', morning:'seat', party:'seat' };
+  var CI_WHO = { friday:'Paid agents · name tags', morning:'Paid agents · shown to their table', party:'Paid agents + confirmed locals · shown to their table' };
+  var CI_DONE = { friday:'name tags handed', morning:'seated', party:'seated' };
   function ciTeamRender(){
     var tmf = function(x){ var m = x && /T(\d\d):(\d\d)/.exec(x.auto_at || ''); if (!m) return ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h >= 12 ? 'pm' : 'am'); };
     var sf = ciT.sessions.filter(function(x){ return x.session === 'friday'; })[0], sp = ciT.sessions.filter(function(x){ return x.session === 'party'; })[0];
@@ -2756,9 +2756,9 @@
     var m = /check.?in (?:starts|opens|begins) at ([0-9:]+\s*[ap]m)/i.exec(it.details || '');
     return { name: { friday:'Friday Arrival', morning:'Saturday Morning', party:'Vision Board Party' }[ss], session: ss === 'morning' ? (it.title || '') : '',
       day: (day.label || dflt[0]) + ', 2027', time: AP(it.time || dflt[1]), opens: m ? 'Check-in opens at ' + AP(m[1]) : '',
-      place: [it.location, (g.venue || {}).name].filter(Boolean).join(' · '), thing: ss === 'morning' ? 'table' : CI_THING[ss],
+      place: [it.location, (g.venue || {}).name].filter(Boolean).join(' · '), thing: ss !== 'friday' ? 'table' : CI_THING[ss],
       tag: { friday:'Welcome to the Crew!', morning:'Good morning, Crew!', party:'Let’s make it magic!' }[ss],
-      line: ss === 'morning' ? 'Scan to check in and find your table.' : 'Scan to grab your ' + CI_THING[ss] + '.' };
+      line: ss !== 'friday' ? 'Scan to check in and find your table.' : 'Scan to grab your ' + CI_THING[ss] + '.' };
   }
   var FLY_CSS = '@page{ size:letter; margin:0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ font-family:Jost,sans-serif; color:#14181d; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fbf9f5; }' +
     '.sheet{ width:8.5in; height:11in; display:flex; flex-direction:column; background:#fbf9f5; }' +
