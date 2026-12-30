@@ -220,6 +220,9 @@
   .ag-day .ag-day-head .fld input{ font-family:'Cormorant Garamond',serif; font-size:22px; border-color:var(--rule); background:#fff; }
   .ag-day .ag-item input, .ag-day .ag-item textarea{ background:#fff; }
   .ag-day-head{ display:flex; gap:10px; align-items:end; margin-bottom:8px; }
+  .ag-day-head{ align-items:center !important; }
+  .ag-dayname{ flex:1; margin:0; font:400 28px/1.2 'Cormorant Garamond',serif; color:#14181d; }
+  .ag-daychange{ display:inline-block; font-size:13px; padding:10px 12px; color:var(--c); text-decoration:underline; text-underline-offset:3px; }
   .ag-day-head .fld{ flex:1; margin:0; }
   .ag-item{ display:grid; grid-template-columns:236px 1fr 1fr 1fr 118px; gap:8px 10px; align-items:center; padding:14px 0; border-top:1px solid var(--line); }
   .ag-item input,.ag-item textarea,.ag-note input,.ag-note textarea{ width:100%; font:inherit; font-size:14px; padding:8px 10px; border:1px solid #cfcbc2; }
@@ -1575,7 +1578,7 @@
       days_.forEach(function(d, di){
         if (di !== agDay) return;
         var DC = [['#2c5aa0','#f1f5fb','#d9e3f2'], ['#b8995a','#fbf7ee','#ece0c6'], ['#2f6b4f','#f1f7f3','#d5e6dc'], ['#7a4a7e','#f8f2f8','#e8d9e9']][di % 4];
-        h += '<div class="ag-day" style="--c:' + DC[0] + ';--bg:' + DC[1] + ';--rule:' + DC[2] + '"><div class="ag-day-head">' + '<label class="fld ag-dayfld">Day<span class="ag-daypick"><input data-p="days.'+di+'.label" value="'+esc(d.label||'')+'" placeholder="Pick a date" readonly data-agdaypick="'+di+'"><input type="date" class="ag-daydate" data-agdate="'+di+'" value="'+agDayIso(d.label)+'" tabindex="-1" aria-label="Pick the day"><span class="ag-cal" aria-hidden="true">📅</span></span></label>' +
+        h += '<div class="ag-day" style="--c:' + DC[0] + ';--bg:' + DC[1] + ';--rule:' + DC[2] + '"><div class="ag-day-head">' + '<h3 class="ag-dayname">' + esc(d.label || 'New day') + '</h3><span class="ag-daypick ag-daychange" role="button" tabindex="0"><input type="hidden" data-p="days.'+di+'.label" value="'+esc(d.label||'')+'" data-agdaypick="'+di+'"><input type="date" class="ag-daydate" data-agdate="'+di+'" value="'+agDayIso(d.label)+'" tabindex="-1" aria-label="Pick the day">' + (d.label ? 'Change date' : 'Pick a date') + '</span>' +
           '<div class="tools ag-note" style="border:0;padding:0;margin:0;display:flex"><button type="button" data-ag="day-up" data-d="'+di+'" title="Move this day up">↑ Day</button><button type="button" data-ag="day-down" data-d="'+di+'" title="Move this day down">↓ Day</button><button type="button" data-ag="day-del" data-d="'+di+'">Remove day</button></div></div>' +
           '<div class="ag-cap"><span>Time</span><span>What</span><span>Where</span><span>Dress code</span><span></span></div>';
         (d.items||[]).forEach(function(it, ii){
@@ -2031,7 +2034,7 @@
   $('agBody').addEventListener('change', function(e){
     var dt = e.target.closest('[data-agdate]'); if (!dt || !dt.value) return;
     var txt = dt.parentNode.querySelector('[data-agdaypick]'); txt.value = agDayLabel(dt.value);
-    agSetPath(txt.dataset.p, txt.value); agDirty = true; $('agStatus').textContent = 'Unsaved changes';
+    agSetPath(txt.dataset.p, txt.value); agDirty = true; $('agStatus').textContent = 'Unsaved changes'; agRender();
   });
   $('agBody').addEventListener('input', function(e){
     var el = e.target.closest('[data-p]'); if (!el) return;
