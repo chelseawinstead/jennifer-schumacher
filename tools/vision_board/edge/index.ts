@@ -215,6 +215,8 @@ Deno.serve(async (req) => {
       const id = clean(b.r, 40);
       if (!UUID.test(id)) return json({ ok: false }, 404);
       const [row] = await sql`select vision_board.seat_swap_pick(${id}::uuid, ${clean(b.pid, 60)}) as d`;
+      // the swap is done: send the new guest their confirmation email from Jennifer's Gmail
+      if (row.d.ok && row.d.done && row.d.new_id) EdgeRuntime.waitUntil(sendKind(String(row.d.new_id), "paid", "swap"));
       return json(row.d, row.d.ok ? 200 : 409);
     }
 

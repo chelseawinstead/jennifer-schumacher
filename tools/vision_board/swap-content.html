@@ -30,18 +30,30 @@
     .vbp-code{ font-size:40px; }
   }
 
-  .vbs-list{ list-style:none; padding:0; margin:26px 0 34px; border-top:1px solid var(--ink); }
-  .vbs-list li{ display:grid; grid-template-columns:1fr auto; gap:6px 20px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line); }
-  .vbs-list .nm{ font-family:'Cormorant Garamond',serif; font-size:26px; line-height:1.15; color:var(--ink); }
-  .vbs-list .co{ font-size:15px; color:var(--muted); margin-top:2px; }
-  .vbs-list .vbs-tel{ font-size:16px; margin-top:6px; } .vbs-list .vbs-tel a{ color:var(--navy); background:none !important; text-decoration:underline; }
-  .vbs-pick{ font:inherit; font-size:12px; letter-spacing:.14em; text-transform:uppercase; background:none; border:1px solid var(--navy); color:var(--navy); padding:11px 16px; cursor:pointer; white-space:nowrap; }
-  .vbs-pick:hover{ background:var(--navy); color:#fff; }
+  .vbs-deck{ position:relative; margin:22px 0 34px; }
+  .vbs-track{ display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; gap:16px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .vbs-track::-webkit-scrollbar{ display:none; }
+  .vbs-card{ flex:0 0 100%; scroll-snap-align:center; background:#fff; border:1px solid var(--line); border-top:4px solid var(--navy); padding:30px 28px 26px; box-shadow:0 10px 30px rgba(0,35,73,.08); }
+  .vbs-card .nm{ font-family:'Cormorant Garamond',serif; font-size:36px; line-height:1.1; color:var(--ink); }
+  .vbs-card .co{ font-size:16px; color:var(--muted); margin-top:8px; }
+  .vbs-card .loc{ font-size:15px; color:var(--warm); margin-top:4px; letter-spacing:.02em; }
+  .vbs-card .num{ font-size:19px; margin:18px 0 20px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .vbs-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .vbs-btn{ display:flex; align-items:center; justify-content:center; gap:8px; font:inherit; font-size:13px; letter-spacing:.14em; text-transform:uppercase; padding:14px 12px; border:1px solid var(--navy); cursor:pointer; text-decoration:none !important; background:none !important; color:var(--navy) !important; }
+  .vbs-btn.solid{ background:var(--navy) !important; color:#fff !important; }
+  .vbs-btn svg{ width:17px; height:17px; flex:none; }
+  .vbs-pick{ display:block; width:100%; margin-top:14px; font:inherit; font-size:13px; letter-spacing:.14em; text-transform:uppercase; background:#b08d57; border:1px solid #b08d57; color:#fff; padding:15px 12px; cursor:pointer; }
+  .vbs-pick:hover{ background:#9a7a48; }
+  .vbs-pick:disabled{ opacity:.6; cursor:default; }
+  .vbs-nav{ display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+  .vbs-nav button{ width:48px; height:48px; border-radius:50%; border:1px solid var(--navy); background:#fff; color:var(--navy); font-size:22px; line-height:1; cursor:pointer; }
+  .vbs-nav button:disabled{ opacity:.3; cursor:default; }
+  .vbs-count{ font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:var(--warm); }
   .vbs-done{ background:#eef5f0; border-left:4px solid #2f6b4f; padding:20px 22px; margin:26px 0; font-size:17px; line-height:1.7; color:var(--ink); }
   .vbs-done button{ font:inherit; font-size:14px; background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; cursor:pointer; margin-top:8px; }
   .vbs-empty{ padding:24px 0; color:var(--muted); font-size:17px; border-top:1px solid var(--ink); border-bottom:1px solid var(--line); margin:26px 0 34px; }
   .vbs-h2{ font-size:34px; margin:40px 0 4px; }
-  @media (max-width:520px){ .vbs-list li{ grid-template-columns:1fr; } .vbs-pick{ justify-self:start; margin-top:8px; } }
+  @media (max-width:520px){ .vbs-card{ padding:26px 20px 20px; } .vbs-card .nm{ font-size:32px; } }
 </style>
 
 <main class="vbp">
@@ -60,35 +72,51 @@
   var contact = '<p class="vbp-note">Questions? Call or text Jennifer at <a href="tel:14803222593">(480) 322-2593</a> or email <a href="mailto:jennifer@schumacherliving.com">jennifer@schumacherliving.com</a>.</p>';
   var id = new URLSearchParams(location.search).get('r') || '';
   var d = null;
+  var ICON_TXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  var ICON_CALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
   function show(html){ box.innerHTML = head + html; }
   function tel(p){ return String(p || '').replace(/[^\d+]/g, ''); }
   function render(){
     if (!d || !d.ok){ show('<h1>We couldn’t find this link.</h1><p class="lede">Use the link Jennifer sent you, or reach out to her directly.</p>' + contact); return; }
     var n = esc(d.first_name);
-    if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. Thank you for passing it on!' : 'This seat swap link is no longer active.') + '</p>' + contact); return; }
+    if (d.closed){ show('<h1>All set, ' + n + '.</h1><p class="lede">' + (d.swapped_to ? 'Your seat now belongs to <strong>' + esc(d.swapped_to) + '</strong>. We’ve emailed them their confirmation, so they’re all set. Thank you for passing it on!' : 'This seat-swap link isn’t active. If you need to pass on your seat, reach out to Jennifer.') + '</p>' + contact); return; }
     var html = '<h1>Passing on your seat, ' + n + '?</h1>' +
       '<p class="lede">We’re sorry you can’t make it! Seats are non-refundable, but you’re welcome to pass yours to someone on the waitlist below. Here’s how:</p>' +
-      '<ol class="vbp-steps"><li><span>Reach out to anyone on the list below by call or text.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with them</b> next to their name. Jennifer will confirm the swap and send them everything they need.</span></li></ol>';
-    if (d.pending) html += '<div class="vbs-done"><b>Thanks! You told us you swapped with ' + esc(d.pending.name) + '.</b><br>Jennifer will confirm it and send them their welcome details. Picked the wrong person?<br><button type="button" id="vbsUndo">Undo this</button></div>';
+      '<ol class="vbp-steps"><li><span>Flip through the waitlist below and reach out to anyone by text or call.</span></li><li><span>Agree on the details between the two of you, including how they’ll pay you back for the seat.</span></li><li><span>Come back to this page and tap <b>I swapped with…</b> on their card. That’s it! Your seat moves to them right away, and we’ll email them their confirmation.</span></li></ol>';
     html += '<h2 class="vbs-h2">The waitlist</h2>';
     if (!(d.people || []).length) html += '<p class="vbs-empty">No one is on the waitlist right now. Check back soon, or reach out to Jennifer.</p>';
-    else html += '<ul class="vbs-list">' + d.people.map(function(p){
+    else html += '<div class="vbs-deck"><div class="vbs-track" id="vbsTrack">' + d.people.map(function(p){
       var loc = [p.city, p.state].filter(Boolean).join(', ');
-      return '<li><div><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + '</div>' +
-        '<div class="co">' + [esc(p.company || ''), esc(loc)].filter(Boolean).join(' · ') + '</div>' +
-        (p.phone ? '<div class="vbs-tel"><a href="tel:' + esc(tel(p.phone)) + '">' + esc(p.phone) + '</a></div>' : '') + '</div>' +
-        (d.pending ? '' : '<button type="button" class="vbs-pick" data-pid="' + esc(p.pid) + '" data-name="' + esc(p.first_name + ' ' + p.last_name) + '">I swapped with them</button>') + '</li>';
-    }).join('') + '</ul>';
+      return '<article class="vbs-card"><div class="nm">' + esc(p.first_name + ' ' + p.last_name) + '</div>' +
+        (p.company ? '<div class="co">' + esc(p.company) + '</div>' : '') + (loc ? '<div class="loc">' + esc(loc) + '</div>' : '') +
+        (p.phone ? '<div class="num">' + esc(p.phone) + '</div><div class="vbs-row">' +
+          '<a class="vbs-btn solid" href="sms:' + esc(tel(p.phone)) + '">' + ICON_TXT + 'Text</a>' +
+          '<a class="vbs-btn" href="tel:' + esc(tel(p.phone)) + '">' + ICON_CALL + 'Call</a></div>' : '') +
+        ('<button type="button" class="vbs-pick" data-pid="' + esc(p.pid) + '" data-name="' + esc(p.first_name + ' ' + p.last_name) + '">I swapped with ' + esc(p.first_name) + ' ✓</button>') + '</article>';
+    }).join('') + '</div>' +
+      (d.people.length > 1 ? '<div class="vbs-nav"><button type="button" id="vbsPrev" aria-label="Previous person">&#8592;</button><span class="vbs-count" id="vbsCount">1 of ' + d.people.length + '</span><button type="button" id="vbsNext" aria-label="Next person">&#8594;</button></div>' : '') + '</div>';
     show(html + contact);
+    deck();
+  }
+  function deck(){
+    var t = document.getElementById('vbsTrack'); if (!t) return;
+    var n = t.children.length, prev = document.getElementById('vbsPrev'), next = document.getElementById('vbsNext'), cnt = document.getElementById('vbsCount');
+    function at(){ return Math.round(t.scrollLeft / (t.clientWidth + 16)); }
+    function sync(){ var i = at(); if (cnt) cnt.textContent = (i + 1) + ' of ' + n; if (prev) prev.disabled = i <= 0; if (next) next.disabled = i >= n - 1; }
+    function go(i){ t.scrollTo({ left: i * (t.clientWidth + 16) }); }
+    if (prev) prev.onclick = function(){ go(Math.max(at() - 1, 0)); };
+    if (next) next.onclick = function(){ go(Math.min(at() + 1, n - 1)); };
+    t.addEventListener('scroll', function(){ clearTimeout(t._s); t._s = setTimeout(sync, 60); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'ArrowRight' && next) next.click(); if (e.key === 'ArrowLeft' && prev) prev.click(); });
+    sync();
   }
   function pick(pid){
     return fetch(API + '?action=seat-swap-pick', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ r:id, pid:pid }) })
-      .then(function(x){ return x.json(); }).then(function(x){ if (x && x.ok){ d = x; render(); window.scrollTo({ top:0, behavior:'smooth' }); } else alert('That didn’t save. They may no longer be on the waitlist. Please refresh and try again.'); });
+      .then(function(x){ return x.json(); }).then(function(x){ if (x && x.ok){ d = x; render(); window.scrollTo({ top:0, behavior:'smooth' }); } else { box.querySelectorAll('.vbs-pick').forEach(function(y){ y.disabled = false; }); alert('That didn’t save. They may no longer be on the waitlist. Please refresh and try again.'); } });
   }
   box.addEventListener('click', function(e){
     var b = e.target.closest('.vbs-pick');
-    if (b){ if (confirm('Confirm that you’re giving your seat to ' + b.dataset.name + '?')) { b.disabled = true; pick(b.dataset.pid); } return; }
-    if (e.target.id === 'vbsUndo') pick('');
+    if (b){ if (confirm('Give your seat to ' + b.dataset.name + '? This can’t be undone. Your seat moves to them right away and they’ll get a confirmation email.')) { b.disabled = true; pick(b.dataset.pid); } return; }
   });
   if (!/^[0-9a-f-]{36}$/i.test(id)){ render(); return; }
   fetch(API + '?action=seat-swap&r=' + encodeURIComponent(id), { cache:'no-store' }).then(function(x){ return x.json(); }).then(function(x){ d = x; render(); }, function(){ render(); });
