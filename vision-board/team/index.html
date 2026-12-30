@@ -423,12 +423,22 @@
   .sess-list .spk-check.full{ opacity:.55; cursor:not-allowed; }
   .sess-list .spk-check.full .full-note{ color:#a2453a; }
   .ci-flow{ margin:6px 0 22px; border:1px solid #e6e1d8; background:#fff; padding:4px 18px 16px; }
-  .ci-pics{ display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:22px; }
+  .ci-pics{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:22px; }
   .ci-pic{ margin:0; }
-  .ci-pic .ph{ border:8px solid #14181d; border-radius:26px; overflow:hidden; background:#fff; aspect-ratio:9/16; box-shadow:0 6px 18px rgba(0,0,0,.08); }
-  .ci-pic .ph img{ width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
-  .ci-pic.paper .ph{ border:1px solid #e6e1d8; border-radius:4px; background:#f6f3ee; padding:12px; }
-  .ci-pic.paper .ph img{ object-fit:contain; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  .ci-pic .ph{ position:relative; max-width:230px; margin:0 auto; padding:7px; border-radius:38px; background:#16191d; box-shadow:0 0 0 1.5px #3a3e44 inset, 0 10px 24px rgba(0,0,0,.16); }
+  .ci-pic .ph:before, .ci-pic .ph:after{ content:""; position:absolute; width:3px; background:#2a2e33; border-radius:2px; }
+  .ci-pic .ph:before{ left:-3px; top:22%; height:12%; }
+  .ci-pic .ph:after{ right:-3px; top:26%; height:16%; }
+  .ci-pic .scr{ border-radius:31px; overflow:hidden; background:#fff; }
+  .ci-pic .sb{ position:relative; aspect-ratio:390/47; display:flex; align-items:center; justify-content:space-between; padding:0 9% 0 11%; color:#fff; font-size:11px; font-weight:500; }
+  .ci-pic .sb i{ position:absolute; left:50%; top:22%; width:31%; height:56%; transform:translateX(-50%); background:#000; border-radius:20px; }
+  .ci-pic .sb em{ font-style:normal; display:flex; align-items:center; gap:4px; }
+  .ci-pic .sb em:before{ content:""; width:14px; height:8px; background:linear-gradient(90deg,#fff 0 18%,transparent 18% 27%,#fff 27% 45%,transparent 45% 54%,#fff 54% 72%,transparent 72% 82%,#fff 82%); clip-path:polygon(0 100%,100% 0,100% 100%); }
+  .ci-pic .sb em:after{ content:""; width:18px; height:8px; border:1.5px solid #fff; border-radius:3px; background:linear-gradient(90deg,#fff 0 75%,transparent 75%); background-clip:content-box; padding:1px; box-sizing:border-box; }
+  .ci-pic .scr img{ width:100%; display:block; aspect-ratio:390/797; object-fit:cover; object-position:top; }
+  .ci-pic.paper .ph{ padding:0; border-radius:6px; background:#f1ede6; box-shadow:none; border:1px solid #e6e1d8; aspect-ratio:404/838; display:flex; align-items:center; justify-content:center; }
+  .ci-pic.paper .ph:before, .ci-pic.paper .ph:after{ display:none; }
+  .ci-pic.paper .ph img{ width:84%; display:block; box-shadow:0 6px 16px rgba(0,0,0,.18); }
   .ci-pic figcaption{ margin-top:10px; }
   .ci-pic .n{ display:inline-flex; width:22px; height:22px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-size:12px; margin-right:6px; }
   .ci-pic .who{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#8a6d2f; }
@@ -436,6 +446,13 @@
   .ci-pic b{ display:block; font-weight:500; margin-top:6px; font-size:15px; }
   .ci-pic p{ margin:4px 0 0; font-size:14px; line-height:1.45; color:#55585c; }
   .ci-flow > summary{ cursor:pointer; font-family:"Cormorant Garamond",serif; font-size:24px; color:#002349; padding:10px 0; }
+  .fly-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:28px; margin-top:16px; }
+  .fly-card{ background:#fff; border:1px solid #e6e1d8; padding:20px; }
+  .fly-card h3{ font-family:"Cormorant Garamond",serif; font-weight:400; font-size:28px; margin:0; color:#002349; }
+  .fly-card .who{ font-size:14px; color:#55585c; margin:4px 0 14px; }
+  .fly-prev{ width:100%; aspect-ratio:8.5/11; overflow:hidden; position:relative; box-shadow:0 8px 22px rgba(0,0,0,.14); background:#fbf9f5; }
+  .fly-prev iframe{ position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; pointer-events:none; }
+  .fly-prev .ld{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#8a8378; font-size:14px; }
   .dy-tabs{ display:flex; gap:0; border-bottom:1px solid #e6e1d8; margin:10px 0 4px; flex-wrap:wrap; }
   .dy-tabs button{ background:none; border:0; border-bottom:3px solid transparent; padding:12px 20px; font:inherit; font-size:16px; color:#55585c; cursor:pointer; }
   .dy-flowlink{ margin-left:auto; align-self:center; font-size:14px; color:#8a6d2f; text-decoration:none; padding:0 6px; }
@@ -2606,7 +2623,7 @@
       ['agent', '5-your-seat.jpg', 'They find their seat', 'In Schedule, a gold “Your seat · Table 4” tag shows on each session. Tapping it shows who’s at their table.']
     ];
     return '<details class="ci-flow ci-pics-wrap"' + (ciPicsOpen ? ' open' : '') + '><summary>Step by step, with pictures</summary><p class="mail-help" style="margin:2px 0 14px">What guests and volunteers actually see on their phones. Names are examples.</p><div class="ci-pics">' + steps.map(function(x, i){
-      return '<figure class="ci-pic ' + x[0] + '"><div class="ph"><img src="' + IMG + x[1] + '" alt="" loading="lazy"></div><figcaption><span class="n">' + (i + 1) + '</span><span class="who">' + (x[0] === 'staff' ? 'Volunteer' : x[0] === 'agent paper' ? 'At the table' : 'Guest') + '</span><b>' + esc(x[2]) + '</b><p>' + esc(x[3]) + '</p></figcaption></figure>';
+      return '<figure class="ci-pic ' + x[0] + '"><div class="ph">' + (x[0] === 'agent paper' ? '<img src="' + IMG + x[1] + '" alt="" loading="lazy">' : '<div class="scr"><div class="sb" style="background:' + (x[1] === '4-volunteers.jpg' || x[1] === '1-checkin-button.jpg' ? '#002349' : x[1] === '5-your-seat.jpg' ? '#09224b' : '#091d35') + '"><span>3:34</span><i></i><em></em></div><img src="' + IMG + x[1] + '" alt="" loading="lazy"></div>') + '</div><figcaption><span class="n">' + (i + 1) + '</span><span class="who">' + (x[0] === 'staff' ? 'Volunteer' : x[0] === 'agent paper' ? 'At the table' : 'Guest') + '</span><b>' + esc(x[2]) + '</b><p>' + esc(x[3]) + '</p></figcaption></figure>';
     }).join('') + '</div></details>';
   }
   function daysFlow(tf, tp){
@@ -2661,14 +2678,17 @@
   });
 
   // ---- Check-in controls (switches, QR signs, volunteers' PIN) ----
-  var ciT = null, ciFlowOpen = true;
+  var ciT = null, ciFlowOpen = true, ciSub = 'how';
   function ciTeamLoad(){ return api('team-checkin').then(function(d){ if (d.ok){ ciT = d; ciTeamRender(); } else $('ciTeam').innerHTML = '<p class="mail-help">Couldn’t load check-in. Refresh and try again.</p>'; }); }
   function ciUrl(s){ return SITE + '/vision-board/2027-agenda?ci=' + s.session + '&k=' + s.key; }
   var CI_THING = { friday:'name tag', party:'gift bag' };
   function ciTeamRender(){
     var tmf = function(x){ var m = x && /T(\d\d):(\d\d)/.exec(x.auto_at || ''); if (!m) return ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h >= 12 ? 'pm' : 'am'); };
     var sf = ciT.sessions.filter(function(x){ return x.session === 'friday'; })[0], sp = ciT.sessions.filter(function(x){ return x.session === 'party'; })[0];
-    $('ciTeam').innerHTML = '<details class="ci-flow"' + (ciFlowOpen ? ' open' : '') + '><summary>How check-in works</summary>' + daysFlow(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm') + '</details>' + ciPics(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm') + '<div class="ci-grid">' + ciT.sessions.map(function(s){
+    var tabs = '<div class="dy-tabs" role="tablist">' + [['how', 'How it works'], ['flyers', 'Flyers to print'], ['controls', 'Switches & PIN']].map(function(t){ return '<button type="button" role="tab" data-cisub="' + t[0] + '" aria-selected="' + (ciSub === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (ciSub === 'how'){ $('ciTeam').innerHTML = tabs + '<details class="ci-flow"' + (ciFlowOpen ? ' open' : '') + '><summary>How check-in works</summary>' + daysFlow(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm') + '</details>' + ciPics(tmf(sf) || '3:20pm', tmf(sp) || '1:40pm'); return; }
+    if (ciSub === 'flyers'){ $('ciTeam').innerHTML = tabs + '<div class="ci-flow" style="padding-top:18px">' + ciFlyers() + '</div>'; ciFlyersFill(); return; }
+    $('ciTeam').innerHTML = tabs + '<div class="ci-grid">' + ciT.sessions.map(function(s){
       var mode = s.mode || 'off', vol = SITE + '/vision-board/checkin/' + s.session, when = ciWhen(s.auto_at);
       var note = { auto:'Auto: the Check in button appears in every eligible guest’s app on its own at ' + when + '. Nobody needs to do anything.',
         off:'Off: guests don’t see a Check in button, even after the auto time.', test:'Test: only test accounts (like Chelsea’s) see the button. Real guests see nothing.', on:'On: every eligible guest sees the Check in button now.' }[mode];
@@ -2708,18 +2728,56 @@
     w.document.write('<p style="font-family:sans-serif;padding:40px">Making the flyer…</p>');
     qrSvg(ciUrl(s)).then(function(svg){ ciSignWrite(w, s, svg); }, function(){ w.document.body.innerHTML = '<p style="font-family:sans-serif;padding:40px">Couldn’t make the QR code. Check your internet and try again.</p>'; });
   }
-  function ciSignWrite(w, s, svg){
-    var F = s.session === 'friday';
-    var day = F ? 'Friday, January 8' : 'Saturday, January 9', lab = F ? 'Arrival check-in' : 'Vision Board Party', head = F ? 'Welcome to the <em>Crew</em>' : 'Let\u2019s make it <em>magic</em>', thing = CI_THING[s.session];
-    w.document.open(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Check in · ' + esc(s.label) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">' +
-      '<style>@page{ size:letter; margin:0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ font-family:Jost,sans-serif; color:#14181d; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet{ width:8.5in; height:11in; display:flex; flex-direction:column; background:#fbf9f5; position:relative; } .top{ background:#002349; color:#fff; text-align:center; padding:.55in .6in .5in; position:relative; } .top:after{ content:""; position:absolute; left:.35in; right:.35in; top:.25in; bottom:.25in; border:1px solid rgba(184,153,90,.55); pointer-events:none; } .mark{ font-family:"Cormorant Garamond",serif; font-size:22px; letter-spacing:.32em; color:#fff; } .mark span{ color:#b8995a; letter-spacing:.3em; } .kick{ margin-top:14px; font-size:12px; letter-spacing:.34em; color:#b8995a; } h1{ font-family:"Cormorant Garamond",serif; font-weight:400; font-size:64px; line-height:1.02; margin:14px 0 10px; } h1 em{ color:#d6b77a; font-style:italic; } .when{ font-size:17px; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.85); } .mid{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:.3in .6in .1in; } .cta{ font-family:"Cormorant Garamond",serif; font-size:46px; color:#002349; line-height:1; } .cta em{ color:#b8995a; font-style:italic; } .qrwrap{ margin:20px 0 14px; padding:14px; border:2px solid #b8995a; background:#fff; } .qr{ width:3.7in; height:3.7in; padding:.18in; background:#fff; } .qr svg{ width:100%; height:100%; display:block; } .qr svg path{ fill:#002349; } .sub{ font-size:17px; color:#55585c; letter-spacing:.02em; } .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; padding:.2in .6in .15in; } .st{ text-align:center; } .st b{ display:inline-flex; width:38px; height:38px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-family:Jost,sans-serif; font-size:18px; font-weight:500; } .st p{ margin:8px 0 0; font-size:15px; line-height:1.4; color:#33373c; } .st strong{ font-weight:500; color:#002349; } .foot{ text-align:center; font-size:13px; color:#8a8378; padding:.12in .6in .4in; border-top:1px solid #e6e1d8; margin:0 .6in; }  .p{ position:fixed; right:20px; top:20px; font:inherit; font-size:16px; padding:12px 22px; background:#b8995a; color:#fff; border:0; cursor:pointer; } @media print{ .p{ display:none; } }</style></head><body>' +
-      '<button class="p" onclick="window.print()">Print this flyer</button><div class="sheet"><div class="top"><div class="mark">VBC <span>2027</span></div><div class="kick">JENNIFER SCHUMACHER · VISION BOARD CREW</div><h1>' + head + '</h1><div class="when">' + day + ' &nbsp;·&nbsp; ' + lab + '</div></div>' +
-      '<div class="mid"><div class="cta">Check in <em>here</em></div><div class="qrwrap"><div class="qr" id="qr">' + svg + '</div></div><div class="sub">Check in here to grab your ' + thing + '</div></div>' +
-      '<div class="steps"><div class="st"><b>1</b><p>Open your <strong>Vision Board app</strong><br>(the link from your email)</p></div><div class="st"><b>2</b><p>Tap <strong>Check in</strong> at the top,<br>then scan this code</p></div><div class="st"><b>3</b><p>Grab your<br><strong>' + thing + '</strong>!</p></div></div>' +
-      '<div class="foot">You can also scan with your phone’s camera. &nbsp;No phone? Our team will check you in by name.</div></div>' +
-      '</body></html>');
-    w.document.close();
+  // what each flyer says: event name, day, time and place come from the live agenda
+  function ciEvent(ss){
+    var F = ss === 'friday', g = s_guide(), day = (g.days || [])[F ? 0 : 1] || {}, it = null;
+    (day.items || []).forEach(function(x){ if (!it && (F ? /check.?in/i.test(x.title || '') : /vision board party/i.test(x.title || ''))) it = x; });
+    if (!it) it = (day.items || [])[F ? 0 : (day.items || []).length - 1] || {};
+    var m = /check.?in (?:starts|opens|begins) at ([0-9:]+\s*[ap]m)/i.exec(it.details || '');
+    return { name: F ? 'Friday Arrival' : 'Vision Board Party', day: (day.label || (F ? 'Friday, January 8' : 'Saturday, January 9')) + ', 2027',
+      time: (it.time || (F ? '3:30 – 5:00pm' : '2:00 – 6:00pm')).replace(/\s*([ap])m/gi, function(_, x){ return ' ' + x.toUpperCase() + 'M'; }),
+      opens: m ? 'Check-in opens at ' + m[1].replace(/\s*([ap])m/i, function(_, x){ return ' ' + x.toUpperCase() + 'M'; }) : '',
+      place: [it.location, (g.venue || {}).name].filter(Boolean).join(' · '), thing: CI_THING[ss], tag: F ? 'Welcome to the Crew!' : 'Let’s make it magic!' };
+  }
+  var FLY_CSS = '@page{ size:letter; margin:0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ font-family:Jost,sans-serif; color:#14181d; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fbf9f5; }' +
+    '.sheet{ width:8.5in; height:11in; display:flex; flex-direction:column; background:#fbf9f5; }' +
+    '.top{ background:#002349; color:#fff; text-align:center; padding:.5in .6in .42in; position:relative; } .top:after{ content:""; position:absolute; left:.3in; right:.3in; top:.22in; bottom:.22in; border:1px solid rgba(184,153,90,.55); pointer-events:none; }' +
+    '.kick{ font-size:13px; letter-spacing:.34em; color:#b8995a; } h1{ font-family:"Cormorant Garamond",serif; font-weight:500; font-size:74px; line-height:1; margin:14px 0 18px; }' +
+    '.day{ display:inline-block; font-size:22px; font-weight:500; letter-spacing:.2em; text-transform:uppercase; color:#d6b77a; padding:10px 0 0; border-top:1px solid rgba(214,183,122,.6); }' +
+    '.time{ font-family:"Cormorant Garamond",serif; font-size:44px; line-height:1.1; margin-top:6px; } .opens{ font-size:17px; letter-spacing:.04em; color:#fff; margin-top:4px; } .place{ font-size:15px; letter-spacing:.06em; color:rgba(255,255,255,.75); margin-top:8px; }' +
+    '.mid{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:.2in .6in 0; } .cta{ font-family:"Cormorant Garamond",serif; font-size:44px; color:#002349; line-height:1; } .cta em{ color:#b8995a; font-style:italic; }' +
+    '.qrwrap{ margin:16px 0 12px; padding:12px; border:2px solid #b8995a; background:#fff; } .qr{ width:3.1in; height:3.1in; padding:.15in; background:#fff; } .qr svg{ width:100%; height:100%; display:block; } .qr svg path, .qr svg rect[fill="#000000"]{ fill:#002349; }' +
+    '.sub{ font-size:17px; color:#55585c; } .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; padding:.22in .6in .14in; } .st{ text-align:center; }' +
+    '.st b{ display:inline-flex; width:36px; height:36px; border-radius:50%; background:#002349; color:#d6b77a; align-items:center; justify-content:center; font-size:17px; font-weight:500; } .st p{ margin:8px 0 0; font-size:15px; line-height:1.4; color:#33373c; } .st strong{ font-weight:500; color:#002349; }' +
+    '.foot{ text-align:center; font-size:13px; color:#8a8378; padding:.12in .6in .36in; border-top:1px solid #e6e1d8; margin:0 .6in; }' +
+    '.p{ position:fixed; right:20px; top:20px; font:inherit; font-size:16px; padding:12px 22px; background:#b8995a; color:#fff; border:0; cursor:pointer; } @media print{ .p{ display:none; } }';
+  function flyerDoc(s, svg, printBtn){
+    var e = ciEvent(s.session);
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Check-in flyer · ' + esc(e.name) + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"><style>' + FLY_CSS + '</style></head><body>' +
+      (printBtn ? '<button class="p" onclick="window.print()">Print this flyer</button>' : '') +
+      '<div class="sheet"><div class="top"><div class="kick">JENNIFER SCHUMACHER · VISION BOARD CREW 2027</div><h1>' + esc(e.name) + '</h1>' +
+      '<div class="day">' + esc(e.day) + '</div><div class="time">' + esc(e.time) + '</div>' + (e.opens ? '<div class="opens">' + esc(e.opens) + '</div>' : '') + (e.place ? '<div class="place">' + esc(e.place) + '</div>' : '') + '</div>' +
+      '<div class="mid"><div class="cta">Check in <em>here</em></div><div class="qrwrap"><div class="qr">' + svg + '</div></div><div class="sub">' + esc(e.tag) + ' Scan to grab your ' + e.thing + '.</div></div>' +
+      '<div class="steps"><div class="st"><b>1</b><p>Open your <strong>Vision Board app</strong><br>(the link from your email)</p></div><div class="st"><b>2</b><p>Tap <strong>Check in</strong> at the top,<br>then scan this code</p></div><div class="st"><b>3</b><p>Grab your<br><strong>' + e.thing + '</strong>!</p></div></div>' +
+      '<div class="foot">You can also scan with your phone’s camera. &nbsp;No phone? Our team will check you in by name.</div></div></body></html>';
+  }
+  function ciSignWrite(w, s, svg){ w.document.open(); w.document.write(flyerDoc(s, svg, true)); w.document.close(); }
+  function ciFlyers(){
+    return '<p class="mail-help" style="margin:0">One flyer for each check-in. Print it and stand it on the check-in table. The event name, day, time and place come from the agenda, so they update if the agenda changes. Each QR code only works for its own event.</p><div class="fly-grid">' +
+      ciT.sessions.map(function(s){ var e = ciEvent(s.session);
+        return '<div class="fly-card"><h3>' + esc(e.name) + '</h3><div class="who">' + esc(e.day.replace(', 2027', '')) + ' · ' + esc(e.time) + ' · hand out ' + e.thing + 's</div>' +
+          '<div class="fly-prev"><div class="ld">Loading preview…</div><iframe data-flyer="' + s.session + '" title="' + esc(e.name) + ' flyer" tabindex="-1"></iframe></div>' +
+          '<div class="ci-acts" style="margin-top:16px"><button type="button" class="solid" data-cisign="' + s.session + '">Open &amp; print this flyer</button></div></div>';
+      }).join('') + '</div>';
+  }
+  function ciFlyersFill(){
+    document.querySelectorAll('#ciTeam iframe[data-flyer]').forEach(function(f){
+      var s = ciT.sessions.filter(function(x){ return x.session === f.dataset.flyer; })[0]; if (!s) return;
+      var fit = function(){ var w = f.parentNode.clientWidth; if (w) f.style.transform = 'scale(' + (w / 816) + ')'; };
+      fit(); window.addEventListener('resize', fit);
+      qrSvg(ciUrl(s)).then(function(svg){ f.srcdoc = flyerDoc(s, svg, false); f.onload = function(){ var l = f.parentNode.querySelector('.ld'); if (l) l.remove(); }; }, function(){ var l = f.parentNode.querySelector('.ld'); if (l) l.textContent = 'Couldn’t load the preview. Check your internet.'; });
+    });
   }
   $('ciTeam').addEventListener('change', function(e){
     var at = e.target.closest('[data-ciat]'); if (!at || !at.value) return;
@@ -2729,6 +2787,7 @@
   $('ciTeam').addEventListener('toggle', function(e){ if (e.target.classList && e.target.classList.contains('ci-pics-wrap')) ciPicsOpen = e.target.open; else if (e.target.classList && e.target.classList.contains('ci-flow')) ciFlowOpen = e.target.open; }, true);
   $('ciTeam').addEventListener('click', function(e){
     var cp = e.target.closest('[data-copy]'); if (cp){ (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.copy) : Promise.reject()).then(function(){ toast('Link copied'); }, function(){ prompt('Copy this link:', cp.dataset.copy); }); return; }
+    var sb = e.target.closest('[data-cisub]'); if (sb){ ciSub = sb.dataset.cisub; ciTeamRender(); return; }
     var md = e.target.closest('[data-cimode]');
     if (md){
       var parts = md.dataset.cimode.split(':'), ss = parts[0], m = parts[1], label = ss === 'friday' ? 'Friday arrival' : 'Vision Board Party';
