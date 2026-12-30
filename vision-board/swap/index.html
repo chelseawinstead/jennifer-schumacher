@@ -275,13 +275,20 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   .vbs-done{ background:#eef5f0; border-left:4px solid #2f6b4f; padding:20px 22px; margin:26px 0; font-size:17px; line-height:1.7; color:var(--ink); }
   .vbs-done button{ font:inherit; font-size:14px; background:none; border:0; padding:0; color:var(--navy); text-decoration:underline; cursor:pointer; margin-top:8px; }
   .vbs-empty{ padding:24px 0; color:var(--muted); font-size:17px; border-top:1px solid var(--ink); border-bottom:1px solid var(--line); margin:26px 0 34px; }
+  .vbs-hero{ background:var(--navy); color:#fff; text-align:center; padding:40px 24px 34px; margin:0 0 34px; position:relative; }
+  .vbs-hero::after{ content:''; position:absolute; inset:10px; border:1px solid rgba(214,186,140,.45); pointer-events:none; }
+  .vbs-hero .ey{ display:block; font-size:11px; letter-spacing:.32em; text-transform:uppercase; color:#d6ba8c; margin-bottom:14px; }
+  .vbs-hero .ttl{ font-family:'Cormorant Garamond',serif; font-size:46px; line-height:1.05; letter-spacing:.01em; }
+  .vbs-hero .ttl em{ font-style:italic; color:#d6ba8c; }
+  .vbs-hero .dt{ display:block; margin-top:12px; font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,.8); }
+  .vbs-hero .tag{ display:inline-block; margin-top:18px; font-size:11px; letter-spacing:.28em; text-transform:uppercase; border:1px solid #d6ba8c; color:#d6ba8c; padding:7px 14px; }
+  @media (max-width:520px){ .vbs-hero .ttl{ font-size:38px; } }
   .vbs-h2{ font-size:34px; margin:40px 0 4px; }
   @media (max-width:520px){ .vbs-card{ padding:26px 20px 20px; } .vbs-card .nm{ font-size:32px; } }
 </style>
 
 <main class="vbp">
   <section class="vbp-wrap" id="vbp" aria-live="polite">
-    <span class="kick">Vision Board Crew 2027</span>
     <h1>Loading…</h1>
   </section>
 </main>
@@ -291,7 +298,7 @@ header > div:has(> [data-if="videoOpen"][data-open]) {
   var API = 'https://agnpwmdwofrdyqzttmlv.supabase.co/functions/v1/vision-board';
   var box = document.getElementById('vbp');
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  var head = '<span class="kick">Vision Board Crew 2027 · Seat swap</span>';
+  var head = '<div class="vbs-hero"><span class="ey">Jennifer Schumacher presents</span><div class="ttl">Vision Board <em>Crew</em> 2027</div><span class="dt">January 8–9, 2027<br>ANdAZ Scottsdale</span><span class="tag">Seat swap</span></div>';
   var contact = '<p class="vbp-note">Questions? Call or text Jennifer at <a href="tel:14803222593">(480) 322-2593</a> or email <a href="mailto:jennifer@schumacherliving.com">jennifer@schumacherliving.com</a>.</p>';
   var id = new URLSearchParams(location.search).get('r') || '';
   var d = null;
